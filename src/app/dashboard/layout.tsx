@@ -6,7 +6,7 @@ export default function DashboardLayout({
     children: React.ReactNode;
 }) {
     return (
-        <div className="min-h-screen">
+        <div className="min-h-screen bg-slate-950 text-white selection:bg-emerald-600 selection:text-white">
             <DashboardHeader />
             <main>
                 {children}

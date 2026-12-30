@@ -1,39 +1,39 @@
 "use client";
 
-"use client";
-
 import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function LanguageSwitcher() {
   const { language, setLanguage } = useLanguage();
 
   return (
-    <div className="flex items-center gap-2">
+    <div
+      role="group"
+      aria-label="Language switcher"
+      className="inline-flex items-center rounded-md bg-slate-900 border border-slate-800 p-0.5"
+    >
       <button
-        onClick={() => setLanguage(language === "en" ? "th" : "en")}
-        className={`relative inline-flex h-7 w-16 items-center rounded-full transition-all duration-300 focus:outline-none shadow-inner border border-slate-200/50 ${
-          language === "th" ? "bg-emerald-500" : "bg-slate-300"
+        type="button"
+        onClick={() => setLanguage("th")}
+        aria-pressed={language === "th"}
+        className={`px-2.5 py-1.5 min-h-[32px] rounded text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+          language === "th"
+            ? "bg-emerald-600 text-white"
+            : "text-slate-400 hover:text-white"
         }`}
       >
-        <div className="absolute inset-0 flex items-center justify-between px-2 pointer-events-none">
-          <span
-            className={`text-[9px] font-black transition-all duration-300 outline-none ${language === "th" ? "text-white opacity-100 scale-110" : "text-slate-500 opacity-60"}`}
-          >
-            TH
-          </span>
-          <span
-            className={`text-[9px] font-black transition-all duration-300 outline-none ${language === "en" ? "text-slate-800 opacity-100 scale-110" : "text-white opacity-60"}`}
-          >
-            EN
-          </span>
-        </div>
-
-        <span
-          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-lg transition-transform duration-300 ease-in-out ${
-            // แก้ไขระยะตรงนี้จาก [36px] เป็น [40px]
-            language === "en" ? "translate-x-[40px]" : "translate-x-[2px]"
-          }`}
-        />
+        TH
+      </button>
+      <button
+        type="button"
+        onClick={() => setLanguage("en")}
+        aria-pressed={language === "en"}
+        className={`px-2.5 py-1.5 min-h-[32px] rounded text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+          language === "en"
+            ? "bg-emerald-600 text-white"
+            : "text-slate-400 hover:text-white"
+        }`}
+      >
+        EN
       </button>
     </div>
   );

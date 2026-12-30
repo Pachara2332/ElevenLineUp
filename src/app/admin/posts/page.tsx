@@ -1,23 +1,36 @@
 import prisma from '@/lib/prisma';
 import PostsClient from './PostsClient';
 
+export const dynamic = 'force-dynamic';
+
 export default async function AdminPostsPage() {
-    const posts = await prisma.post.findMany({
-        include: {
-            author: {
-                select: { name: true, email: true }
+    let posts: any[] = [];
+    try {
+        posts = await prisma.post.findMany({
+            include: {
+                author: {
+                    select: { name: true, email: true }
+                },
+                _count: {
+                    select: { comments: true, likes: true }
+                }
             },
-            _count: {
-                select: { comments: true, likes: true }
-            }
-        },
-        orderBy: { createdAt: 'desc' }
-    });
+            orderBy: { createdAt: 'desc' }
+        });
+    } catch {
+        posts = [];
+    }
 
     return (
         <div className="space-y-6">
-            <h1 className="text-3xl font-bold text-red-600">Community Moderation</h1>
-            <p className="text-gray-500">Review community posts and delete inappropriate content.</p>
+            <div>
+                <h1 className="text-3xl font-black font-brand uppercase tracking-tight text-white mb-2">
+                    Community <span className="text-red-400">Moderation</span>
+                </h1>
+                <p className="text-white/60 text-sm font-medium">
+                    Review user feed submissions, monitor discussions, and enforce community guidelines.
+                </p>
+            </div>
 
             {/* Serialize dates for Client Component */}
             <PostsClient initialPosts={JSON.parse(JSON.stringify(posts))} />

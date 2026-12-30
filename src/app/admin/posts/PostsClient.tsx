@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { TrashIcon, ChatBubbleLeftIcon, HeartIcon } from '@heroicons/react/24/outline';
 
 type PostData = {
     id: string;
@@ -20,64 +21,98 @@ type PostData = {
 export default function PostsClient({ initialPosts }: { initialPosts: PostData[] }) {
     const [posts, setPosts] = useState(initialPosts);
     const [isUpdating, setIsUpdating] = useState(false);
+    const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
     const handleDelete = async (postId: string) => {
-        if (!confirm('Are you sure you want to delete this post? This will also delete all comments on this post.')) return;
+        if (!confirm('Delete this post and all its comments?')) return;
 
         setIsUpdating(true);
+        setNotice(null);
         try {
-            const res = await fetch(`/api/admin/posts?id=${postId}`, {
-                method: 'DELETE',
-            });
+            const res = await fetch(`/api/admin/posts?id=${postId}`, { method: 'DELETE' });
             if (res.ok) {
                 setPosts(posts.filter(p => p.id !== postId));
+                setNotice({ type: 'success', text: 'Post removed.' });
             } else {
-                alert('Failed to delete post.');
+                setNotice({ type: 'error', text: 'Failed to delete post.' });
             }
-        } catch (err) {
-            console.error(err);
-            alert('Error deleting post');
+        } catch {
+            setNotice({ type: 'error', text: 'Error deleting post.' });
         } finally {
             setIsUpdating(false);
         }
     };
 
     return (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div className="bg-slate-900 rounded-lg border border-slate-800 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-4">
+                <div>
+                    <h2 className="text-lg font-bold text-white">Community Moderation</h2>
+                    <p className="text-slate-400 text-xs mt-0.5">Review and remove flagged or off-topic posts.</p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-slate-950 border border-slate-800 text-emerald-400 text-xs font-semibold tabular-nums">
+                    {posts.length} posts
+                </span>
+            </div>
+
+            {notice && (
+                <div
+                    className={`mx-6 mt-4 px-3.5 py-2.5 rounded-md text-xs font-medium border ${
+                        notice.type === 'success'
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                            : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                    }`}
+                >
+                    {notice.text}
+                </div>
+            )}
+
             <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm whitespace-nowrap">
-                    <thead className="uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 font-medium bg-gray-50 dark:bg-gray-800/50">
+                <table className="min-w-full text-sm whitespace-nowrap">
+                    <thead className="border-b border-slate-800 font-semibold text-xs bg-slate-950/60 text-slate-400">
                         <tr>
-                            <th className="px-6 py-4">Title / Content Snippet</th>
-                            <th className="px-6 py-4">Author</th>
-                            <th className="px-6 py-4">Posted On</th>
-                            <th className="px-6 py-4 text-center">Stats</th>
-                            <th className="px-6 py-4 text-right">Actions</th>
+                            <th className="px-6 py-3 text-left">Post</th>
+                            <th className="px-6 py-3 text-left">Author</th>
+                            <th className="px-6 py-3 text-left">Date</th>
+                            <th className="px-6 py-3 text-right">Engagement</th>
+                            <th className="px-6 py-3 text-right">Action</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                    <tbody className="divide-y divide-slate-800/80">
                         {posts.map((p) => (
-                            <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition whitespace-normal">
-                                <td className="px-6 py-4 max-w-xs">
-                                    <div className="font-bold text-emerald-900 dark:text-emerald-400 mb-1">{p.title}</div>
-                                    <div className="text-gray-500 text-xs truncate">{p.content}</div>
+                            <tr key={p.id} className="hover:bg-slate-800/40 transition-colors whitespace-normal">
+                                <td className="px-6 py-3.5 max-w-sm">
+                                    <div className="font-semibold text-white text-sm mb-0.5 line-clamp-1">{p.title}</div>
+                                    <div className="text-slate-400 text-xs line-clamp-2 leading-relaxed">{p.content}</div>
                                 </td>
-                                <td className="px-6 py-4">
-                                    <div className="font-bold">{p.author.name}</div>
-                                    <div className="text-gray-500 text-xs">{p.author.email}</div>
+                                <td className="px-6 py-3.5">
+                                    <div className="font-medium text-white text-sm">{p.author.name}</div>
+                                    <div className="text-slate-400 text-xs">{p.author.email}</div>
                                 </td>
-                                <td className="px-6 py-4 whitespace-nowrap">{new Date(p.createdAt).toLocaleDateString()}</td>
-                                <td className="px-6 py-4 text-center whitespace-nowrap">
-                                    <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-bold mr-2" title="Likes">👍 {p._count.likes}</span>
-                                    <span className="bg-purple-100 text-purple-800 px-2 py-1 rounded-full text-xs font-bold" title="Comments">💬 {p._count.comments}</span>
+                                <td className="px-6 py-3.5 whitespace-nowrap text-slate-400 text-xs tabular-nums">
+                                    {new Date(p.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                                 </td>
-                                <td className="px-6 py-4 text-right whitespace-nowrap">
+                                <td className="px-6 py-3.5 text-right whitespace-nowrap">
+                                    <div className="inline-flex items-center gap-3 text-xs text-slate-300 tabular-nums">
+                                        <span className="inline-flex items-center gap-1">
+                                            <HeartIcon className="w-3.5 h-3.5 text-slate-400" />
+                                            {p._count.likes}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1">
+                                            <ChatBubbleLeftIcon className="w-3.5 h-3.5 text-slate-400" />
+                                            {p._count.comments}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-3.5 text-right whitespace-nowrap">
                                     <button
+                                        type="button"
                                         disabled={isUpdating}
                                         onClick={() => handleDelete(p.id)}
-                                        className="text-red-500 hover:text-red-700 font-semibold bg-red-50 hover:bg-red-100 px-3 py-1 rounded-lg transition"
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-rose-500/10 hover:bg-rose-600 border border-rose-500/25 text-rose-400 hover:text-white font-semibold text-xs transition-colors cursor-pointer"
                                     >
-                                        Delete Post
+                                        <TrashIcon className="w-3.5 h-3.5" />
+                                        Remove
                                     </button>
                                 </td>
                             </tr>

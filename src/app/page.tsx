@@ -1,75 +1,51 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import LandingNavbar from "@/components/LandingNavbar";
+import Typewriter3DTitle from "@/components/Typewriter3DTitle";
 
 export default function Home() {
   const { t, language } = useLanguage();
-  const [subtitleFxKey, setSubtitleFxKey] = useState(0);
-
-  useEffect(() => {
-    setSubtitleFxKey((prev) => prev + 1);
-  }, [language]);
 
   return (
-    <main className="relative min-h-screen w-full overflow-hidden bg-black flex flex-col items-center justify-center text-center">
-      {/* Background with overlay */}
+    <main className="relative min-h-screen w-full overflow-hidden bg-slate-950 flex flex-col items-center justify-center text-center">
+      {/* Subtle Stadium Backdrop */}
       <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-60"
+        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-35"
         style={{ backgroundImage: 'url("/images/stadium-hero.png")' }}
       />
-      <div className="absolute inset-0 z-10 bg-gradient-to-b from-black/60 via-transparent to-black" />
+      <div className="absolute inset-0 z-10 bg-gradient-to-b from-slate-950/75 via-slate-950/60 to-slate-950" />
 
-      {/* Navbar */}
       <LandingNavbar />
 
-      {/* Content */}
-      <div className="relative z-20 max-w-4xl px-8 flex flex-col items-center animate-in zoom-in duration-1000">
+      <div className="relative z-20 max-w-3xl px-4 sm:px-6 md:px-8 py-12 flex flex-col items-center">
+        <Typewriter3DTitle className="mb-4 sm:mb-6" />
 
-
-        {/* Title */}
-        <h1 className="text-7xl md:text-9xl font-black mb-6 leading-none tracking-tighter text-white drop-shadow-2xl font-brand">
-          ELEVEN <span className="text-[#10b981]">LINEUP</span>
-        </h1>
-
-        {/* Subtitle */}
-        <div className="relative mb-12">
-          <span
-            key={`subtitle-glow-${subtitleFxKey}`}
-            className="pointer-events-none absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400/30 blur-2xl animate-ping"
-          />
+        <div className="mb-8 sm:mb-10 max-w-xl px-2">
           <p
-            key={`subtitle-${subtitleFxKey}`}
-            className="relative max-w-2xl text-base md:text-lg text-white/80 font-medium leading-relaxed text-shadow-sm animate-in fade-in slide-in-from-bottom-2 duration-500"
+            key={`subtitle-${language}`}
+            className="text-sm sm:text-base md:text-lg text-slate-300 font-normal leading-relaxed"
           >
             {t.landing.subtitle}
           </p>
         </div>
 
-        {/* Actions */}
-        <div className="flex flex-col sm:flex-row gap-4 items-center">
+        <div className="flex flex-col sm:flex-row gap-3 items-center w-full max-w-xs sm:max-w-none justify-center">
           <Link
             href="/login"
-            className="btn-primary-green min-w-[220px] justify-center"
+            className="btn-primary-green w-full sm:w-auto min-w-[180px]"
           >
             {t.landing.start_building}
           </Link>
 
           <Link
             href="/register"
-            className="btn-glass min-w-[220px] justify-center"
+            className="btn-glass w-full sm:w-auto min-w-[180px]"
           >
             {t.landing.create_account}
           </Link>
         </div>
-      </div>
-
-      {/* Footer decoration */}
-      <div className="absolute bottom-12 left-0 right-0 z-20 flex justify-center gap-12 opacity-20 pointer-events-none">
-        <div className="h-[1px] w-24 bg-white/50" />
-        <div className="h-[1px] w-24 bg-white/50" />
       </div>
     </main>
   );

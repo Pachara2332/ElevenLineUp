@@ -1,201 +1,296 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f1f5f9; /* Slate 100 - consistent, weighted light background */
-  --foreground: #0f172a; /* Slate 900 */
-  --primary: #10b981;    /* Emerald 500 */
+  --background: #020617; /* Slate 950 */
+  --foreground: #f8fafc; /* Slate 50 */
+  --primary: #059669;    /* Muted Emerald 600 */
   --primary-foreground: #ffffff;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --input: #ffffff;
+  --card: #0f172a;       /* Slate 900 */
+  --card-foreground: #f8fafc;
+  --input: #0f172a;
   --ring: #10b981;
 }
 
 @theme {
   --font-sans: 'Outfit', 'Noto Sans Thai', sans-serif;
-  --color-brand-lime: #84cc16; /* Shifting to a more natural lime */
   --color-brand-emerald: #10b981;
-  --color-brand-dark: #1e293b; /* Slate 800 for better depth */
+  --color-brand-dark: #0f172a;
 }
 
 :lang(th) body:not(.font-brand) {
   font-family: 'Noto Sans Thai', sans-serif;
 }
 
-/* Force Outfit for brand elements regardless of language */
-.font-brand, 
+.font-brand,
 h1.font-brand,
 span.font-brand {
   font-family: 'Outfit', sans-serif !important;
-  font-weight: 900 !important;
+  font-weight: 800 !important;
 }
 
 body {
   font-family: var(--font-sans);
   min-height: 100vh;
   background-color: var(--background);
+  color: var(--foreground);
+}
+
+/* Hide native numeric input spinners for accurate centering */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 /* Auth Pages Background */
 .auth-page-bg {
   @apply bg-slate-950 relative;
-  background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.8) 0%, rgba(15, 23, 42, 0.95) 100%), url("/images/stadium-hero.png");
+  background-image: linear-gradient(to bottom, rgba(2, 6, 23, 0.85) 0%, rgba(2, 6, 23, 0.96) 100%), url("/images/stadium-hero.png");
   background-size: cover;
   background-position: center;
 }
 
 .input-dark {
-    @apply bg-slate-800/50 border border-slate-700/50 rounded-lg px-4 py-3 text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500/50 focus:bg-slate-800 transition-all;
+  @apply bg-slate-950 border border-slate-700 rounded-md px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition-colors duration-150;
 }
 
 .label-dark {
-    @apply block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1;
+  @apply block text-xs font-semibold text-slate-300 mb-1.5;
 }
 
-
-/* Homepage Background - ถ้ามี */
 .home-page-bg {
-  background-color: #f1f5f9;
+  background-color: #020617;
 }
 
-/* Glassmorphism Utilities */
-.glass-panel {
-    @apply bg-white border border-slate-200 shadow-sm rounded-2xl;
+/* Unified Surface Utilities */
+.glass-panel,
+.glass-panel-dark {
+  @apply bg-slate-900 border border-slate-800 shadow-sm;
 }
 
 .glass-input {
-  background: var(--input);
-  border: 2px solid transparent;
-  transition: all 0.3s ease;
+  @apply bg-slate-950 border border-slate-700 rounded-md text-white placeholder:text-slate-500 transition-colors duration-150;
 }
 
 .glass-input:focus {
-  background: rgba(255, 255, 255, 0.8);
   border-color: var(--ring);
   outline: none;
-  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
 }
 
 .glass-button {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-weight: 800;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  @apply bg-emerald-600 text-white font-semibold rounded-md transition-colors duration-150;
 }
 
 .glass-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-  background: white;
+  @apply bg-emerald-500;
 }
 
-.glass-button:active {
-  transform: translateY(0);
-}
-
-/* Animation Utilities */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-in {
-  animation: fadeInUp 0.5s ease-out;
-}
-
-.fade-in {
-  animation: fadeInUp 0.5s ease-out;
-}
-
-.zoom-in {
-  animation: zoomIn 0.5s ease-out;
-}
-
-@keyframes zoomIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* Custom Scrollbar */
+/* Subtle Custom Scrollbar */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.6);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(16, 185, 129, 0.5);
-  border-radius: 10px;
+  background: rgba(71, 85, 105, 0.7);
+  border-radius: 3px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(16, 185, 129, 0.7);
+  background: rgba(100, 116, 139, 0.9);
 }
 
-/* Slide in from bottom animation */
-@keyframes slideInFromBottom {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.slide-in-from-bottom {
-  animation: slideInFromBottom 0.5s ease-out;
-}
-
-/* Redesign Utilities */
-.glass-panel-dark {
-    @apply bg-black/30 backdrop-blur-md border border-white/10;
-}
-
+/* Primary & Secondary Action Buttons */
 .title-white {
-    @apply text-white font-black tracking-tighter;
+  @apply text-white font-extrabold tracking-tight;
 }
 
 .title-green {
-    @apply text-[#10b981] font-black tracking-tighter;
+  @apply text-emerald-400 font-extrabold tracking-tight;
 }
 
 .btn-primary-green {
-    @apply bg-[#10b981] text-white font-bold px-8 py-4 rounded-xl hover:bg-[#059669] transition-all flex items-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-95;
+  @apply bg-emerald-600 text-white font-semibold px-6 py-2.5 rounded-md hover:bg-emerald-500 transition-colors duration-150 inline-flex items-center justify-center gap-2 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950;
 }
 
 .btn-glass {
-    @apply bg-black/20 backdrop-blur-md border border-white/20 text-white font-bold px-8 py-4 rounded-xl hover:bg-white/10 transition-all shadow-lg active:scale-95;
+  @apply bg-slate-900/80 border border-slate-700 text-slate-100 font-semibold px-6 py-2.5 rounded-md hover:bg-slate-800 hover:border-slate-600 transition-colors duration-150 inline-flex items-center justify-center gap-2 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950;
 }
 
 .nav-link {
-    @apply text-white/70 hover:text-white font-bold tracking-widest text-xs uppercase transition-colors;
+  @apply text-slate-400 hover:text-white font-medium text-sm transition-colors;
 }
 
 .badge-glass {
-    @apply bg-white/5 backdrop-blur-md border border-white/10 rounded-full px-4 py-1 flex items-center gap-2;
+  @apply bg-slate-900 border border-slate-800 rounded-full px-3 py-1 inline-flex items-center gap-2;
 }
 
-.text-shadow-sm {
-    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+/* Gentle, slow pulse for live status indicators only */
+@keyframes softPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.animate-soft-pulse {
+  animation: softPulse 2.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   Day Mode (Light Theme) — Clean-Craft Neutral Slate + Muted Emerald Swap
+   ========================================================================== */
+html[data-theme="light"] {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --primary: #059669;
+  --primary-foreground: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --input: #ffffff;
+  --ring: #059669;
+}
+
+html[data-theme="light"] body {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+html[data-theme="light"] .bg-slate-950 {
+  background-color: #f8fafc;
+}
+
+html[data-theme="light"] .bg-slate-950\/70,
+html[data-theme="light"] .bg-slate-950\/60,
+html[data-theme="light"] .bg-slate-950\/50,
+html[data-theme="light"] .bg-slate-950\/40 {
+  background-color: #f1f5f9;
+}
+
+html[data-theme="light"] .bg-slate-900,
+html[data-theme="light"] .bg-slate-900\/80,
+html[data-theme="light"] .bg-slate-900\/90,
+html[data-theme="light"] .glass-panel,
+html[data-theme="light"] .glass-panel-dark {
+  background-color: #ffffff;
+}
+
+html[data-theme="light"] .bg-slate-800,
+html[data-theme="light"] .bg-slate-800\/60,
+html[data-theme="light"] .bg-slate-800\/40 {
+  background-color: #e2e8f0;
+}
+
+html[data-theme="light"] .hover\:bg-slate-900:hover {
+  background-color: #f1f5f9;
+}
+
+html[data-theme="light"] .hover\:bg-slate-800:hover,
+html[data-theme="light"] .hover\:bg-slate-800\/60:hover,
+html[data-theme="light"] .hover\:bg-slate-800\/50:hover,
+html[data-theme="light"] .hover\:bg-slate-800\/40:hover {
+  background-color: #e2e8f0;
+}
+
+html[data-theme="light"] .hover\:bg-slate-700:hover {
+  background-color: #cbd5e1;
+}
+
+html[data-theme="light"] .border-slate-800,
+html[data-theme="light"] .border-white\/10,
+html[data-theme="light"] .border-white\/5 {
+  border-color: #e2e8f0;
+}
+
+html[data-theme="light"] .border-slate-700,
+html[data-theme="light"] .hover\:border-slate-700:hover,
+html[data-theme="light"] .hover\:border-slate-600:hover {
+  border-color: #cbd5e1;
+}
+
+html[data-theme="light"] .divide-slate-800 > :not(:last-child),
+html[data-theme="light"] .divide-slate-800\/80 > :not(:last-child) {
+  border-color: #e2e8f0;
+}
+
+/* Text inversion (preserve white text inside filled accent/destructive buttons & badges) */
+html[data-theme="light"] .text-white:not(.bg-emerald-600):not(.bg-emerald-500):not(.bg-rose-600):not(.btn-primary-green),
+html[data-theme="light"] .text-slate-100 {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .bg-emerald-600,
+html[data-theme="light"] .bg-emerald-600 .text-white,
+html[data-theme="light"] .bg-emerald-500,
+html[data-theme="light"] .bg-rose-600,
+html[data-theme="light"] .btn-primary-green,
+html[data-theme="light"] .hover\:bg-rose-600:hover {
+  color: #ffffff;
+}
+
+html[data-theme="light"] .text-slate-200,
+html[data-theme="light"] .text-slate-300 {
+  color: #334155;
+}
+
+html[data-theme="light"] .text-slate-400,
+html[data-theme="light"] .text-slate-500 {
+  color: #64748b;
+}
+
+html[data-theme="light"] .hover\:text-white:hover:not(.bg-emerald-600):not(.hover\:bg-rose-600) {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .text-emerald-400,
+html[data-theme="light"] .text-emerald-300 {
+  color: #059669;
+}
+
+html[data-theme="light"] .text-rose-400,
+html[data-theme="light"] .text-rose-300 {
+  color: #dc2626;
+}
+
+html[data-theme="light"] .input-dark,
+html[data-theme="light"] .glass-input {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+html[data-theme="light"] .label-dark {
+  color: #334155;
+}
+
+html[data-theme="light"] .btn-glass {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+html[data-theme="light"] .btn-glass:hover {
+  background-color: #f1f5f9;
+}
+
+html[data-theme="light"] .auth-page-bg {
+  background-color: #f1f5f9;
+  background-image: linear-gradient(to bottom, rgba(248, 250, 252, 0.92), rgba(241, 245, 249, 0.96)), url("/images/stadium-hero.png");
 }
 

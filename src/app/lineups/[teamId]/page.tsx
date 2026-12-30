@@ -20,10 +20,9 @@ export default function TeamLineupPage({
   }, [teamId, setSelectedTeamId]);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-slate-950 text-white">
       <DashboardHeader />
-
-      <div className="px-4 md:px-8 pb-8">
+      <div className="p-4 md:p-8">
         <div className="max-w-7xl mx-auto">
           <LineupBuilder />
         </div>

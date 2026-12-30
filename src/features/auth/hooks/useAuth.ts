@@ -8,6 +8,7 @@ interface User {
   username?: string | null;
   email: string;
   avatar?: string | null;
+  role?: string;
 }
 
 async function fetchUser() {

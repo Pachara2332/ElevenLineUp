@@ -130,7 +130,7 @@ const PitchSlot: React.FC<PitchSlotProps> = ({
         {...listeners}
         {...attributes}
         className={clsx(
-          "w-full h-full rounded-2xl flex flex-col items-center justify-center transition-all duration-300",
+          "w-full h-full rounded-xl flex flex-col items-center justify-center transition-all duration-300",
           // Drop states
           isOver && "scale-110 ring-4 ring-emerald-400 bg-emerald-400/40",
           // Selected state
@@ -158,7 +158,7 @@ const PitchSlot: React.FC<PitchSlotProps> = ({
         {hasPlayer && !isDragging ? (
           <>
             {/* Player image */}
-            <div className="w-11 h-11 rounded-xl overflow-hidden ring-2 ring-white/50 bg-slate-700 flex-shrink-0 shadow-lg">
+            <div className="w-11 h-11 rounded-full overflow-hidden ring-2 ring-white/50 bg-slate-700 flex-shrink-0 shadow-lg">
               {showImage ? (
                 <img
                   src={slot.player!.image || undefined}
@@ -200,7 +200,7 @@ export const Pitch: React.FC<PitchProps> = ({
   draggedPosition,
 }) => {
   return (
-    <div className="relative w-full aspect-[2/3] max-w-md mx-auto rounded-2xl shadow-2xl">
+    <div className="relative w-full aspect-[2/3] max-w-md mx-auto rounded-xl shadow-2xl">
       {/* Pitch background with gradient */}
       <div className="absolute inset-0 bg-gradient-to-b from-green-600 via-green-700 to-green-800" />
 

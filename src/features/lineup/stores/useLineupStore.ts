@@ -1,8 +1,8 @@
 import { create } from "zustand";
-import { LineupSlot, Player } from "@/types";
+import type { LineupSlot, Player } from "../../../types/index.ts";
 
 // Formations - แบ่งตามจำนวนกองหลัง
-const FORMATIONS: Record<string, LineupSlot[]> = {
+export const FORMATIONS: Record<string, LineupSlot[]> = {
   // ===== 2 Defenders (Historical) =====
   "2-3-5": [
     { id: "gk", position: "GK", x: 50, y: 90 },

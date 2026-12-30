@@ -34,14 +34,11 @@ export default function SuggestedTeams() {
     }, [user]);
 
     const toggleFollow = async (teamId: string, currentStatus: boolean) => {
-        // Optimistic UI update
         setTeams(teams.map(t => t.id === teamId ? { ...t, isFollowing: !currentStatus } : t));
 
         try {
             await fetch(`/api/teams/${teamId}/follow`, { method: 'POST' });
-            // We don't need to do anything else, optimistic update handles it
         } catch (err) {
-            // Revert on failure
             setTeams(teams.map(t => t.id === teamId ? { ...t, isFollowing: currentStatus } : t));
             console.error(err);
         }
@@ -49,7 +46,6 @@ export default function SuggestedTeams() {
 
     if (!user || loading || !teams || teams.length === 0) return null;
 
-    // Filter out invalid/unknown teams
     const validTeams = teams.filter(t => 
         t.name && 
         t.name !== 'Unknown Team' && 
@@ -61,23 +57,24 @@ export default function SuggestedTeams() {
     if (validTeams.length === 0) return null;
 
     return (
-        <div className="glass-panel rounded-xl p-6 hidden lg:block sticky top-8">
-            <h3 className="text-lg font-black text-emerald-900 mb-4 uppercase tracking-tighter">
-                Suggested Teams
+        <div className="glass-panel-dark rounded-xl p-6 shadow-sm border border-white/10">
+            <h3 className="text-sm font-black font-brand text-white mb-4 uppercase tracking-wider flex items-center gap-2">
+                <span>🛡️</span> Suggested Clubs
             </h3>
-            <div className="space-y-4">
+            <div className="divide-y divide-white/5">
                 {validTeams.map(team => (
-                    <div key={team.id} className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <img src={team.logo} alt={team.name} className="w-10 h-10 object-contain drop-shadow-sm" />
-                            <p className="font-bold text-emerald-800 text-sm">{team.name}</p>
+                    <div key={team.id} className="py-2.5 flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                            <img src={team.logo} alt={team.name} className="w-7 h-7 object-contain" />
+                            <p className="font-bold text-white text-xs truncate max-w-[130px]">{team.name}</p>
                         </div>
                         <button
                             onClick={() => toggleFollow(team.id, team.isFollowing)}
-                            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${team.isFollowing
-                                ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
-                                : 'bg-emerald-600 text-white hover:bg-emerald-700 hover:scale-105'
-                                }`}
+                            className={`px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                                team.isFollowing
+                                    ? 'bg-white/10 text-emerald-300 border border-emerald-500/30 hover:bg-white/15'
+                                    : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                            }`}
                         >
                             {team.isFollowing ? 'Following' : 'Follow'}
                         </button>

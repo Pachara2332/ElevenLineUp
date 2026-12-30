@@ -8,12 +8,20 @@ import {
   closestCenter,
   CollisionDetection,
 } from "@dnd-kit/core";
-import { Pitch } from "./Pitch";
+import { Pitch, getPositionCategory } from "./Pitch";
 import { DraggablePlayer } from "./DraggablePlayer";
 import { Player, LineupSlot } from "@/types";
 import { useLineupStore, FORMATION_CATEGORIES } from "../stores/useLineupStore";
 import AlertModal from "@/components/AlertModal";
-import { getPositionCategory } from "./Pitch";
+import {
+  FolderIcon,
+  BookmarkSquareIcon,
+  TrashIcon,
+  ShareIcon,
+  ArrowPathIcon,
+  AdjustmentsHorizontalIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/outline";
 
 export default function LineupBuilder() {
   const {
@@ -34,25 +42,28 @@ export default function LineupBuilder() {
   const [lineupName, setLineupName] = React.useState("");
   const [showSaveModal, setShowSaveModal] = React.useState(false);
   const [showLoadModal, setShowLoadModal] = React.useState(false);
-  const [myLineups, setMyLineups] = React.useState<Array<{
-    lineupId: string;
-    name: string;
-    formation: string;
-    updatedAt: string;
-  }>>([]);
+  const [myLineups, setMyLineups] = React.useState<
+    Array<{
+      lineupId: string;
+      slug?: string | null;
+      name: string;
+      formation: string;
+      updatedAt: string;
+    }>
+  >([]);
   const [isLoadingPlayers, setIsLoadingPlayers] = React.useState(false);
   const [draggedPlayer, setDraggedPlayer] = useState<Player | null>(null);
   const [searchDebounceTimer, setSearchDebounceTimer] = useState<NodeJS.Timeout | null>(null);
+  const [showFilterDrawer, setShowFilterDrawer] = useState(false);
 
-  // Filter state - เหลือแค่ search
   const [activeFilters, setActiveFilters] = useState<{
     search: string;
+    preferredFoot?: string;
   }>({
     search: "",
   });
 
   useEffect(() => {
-    // โหลดนักเตะทั้งหมดทันทีเมื่อเลือกทีม
     if (selectedTeamId) {
       fetchPlayersWithFilters(undefined, activeFilters);
     }
@@ -64,7 +75,7 @@ export default function LineupBuilder() {
       const res = await fetch("/api/lineups");
       if (res.ok) {
         const json = await res.json();
-        setMyLineups(json.data);
+        setMyLineups(json.data || []);
       }
     } catch (error) {
       console.error("Failed to fetch lineups", error);
@@ -85,17 +96,14 @@ export default function LineupBuilder() {
     const playerCategory = getPositionCategory(playerPos);
     const slotCategory = getPositionCategory(slotPos);
 
-    // GK must remain strict.
     if (playerCategory === "GK" || slotCategory === "GK") {
       return playerCategory === slotCategory;
     }
 
-    // If categories are different, always reject.
     if (playerCategory !== slotCategory) {
       return false;
     }
 
-    // Defenders: tighten side-specific rules so LCB doesn't go LB, etc.
     if (slotCategory === "DEF") {
       if (slotPos === "LB" || slotPos === "LWB") {
         return ["LB", "LWB"].includes(playerPos) || playerPos.includes("LEFT-BACK");
@@ -114,7 +122,6 @@ export default function LineupBuilder() {
       }
     }
 
-    // MID/FWD use category matching with explicit exact support.
     return true;
   };
 
@@ -150,36 +157,34 @@ export default function LineupBuilder() {
       if (targetSlot) {
         if (!isPositionCompatible(player.position, targetSlot.position)) return;
 
-        // Check if dragging from another slot
         const sourceIdMatch = String(active.id).match(/pitch-player-(.+)/);
         if (sourceIdMatch) {
           const sourceSlotId = sourceIdMatch[1];
-          if (sourceSlotId === over.id) return; // Dropped on same slot
+          if (sourceSlotId === over.id) return;
 
-          // SWAP logic
-          const sourceSlot = slots.find(s => s.id === sourceSlotId);
+          const sourceSlot = slots.find((s) => s.id === sourceSlotId);
           const currentPlayerInTarget = targetSlot.player;
 
-          // Update target slot with new player
           updateSlot(over.id as string, player);
-          
-          // If target had a player, move them to source slot (SWAP)
-          if (currentPlayerInTarget && sourceSlot) {
-             // Validate if target player can go to source slot (GK check)
-             const isTargetPlayerGK = currentPlayerInTarget.position?.toUpperCase().includes("GOAL") || 
-                                     currentPlayerInTarget.position?.toUpperCase() === "GK";
-             const isSourceSlotGK = sourceSlot.position === "GK";
 
-             if (isTargetPlayerGK === isSourceSlotGK && isPositionCompatible(currentPlayerInTarget.position, sourceSlot.position)) {
-                updateSlot(sourceSlotId, currentPlayerInTarget);
-             } else {
-                updateSlot(sourceSlotId, null); // Clear if invalid swap
-             }
+          if (currentPlayerInTarget && sourceSlot) {
+            const isTargetPlayerGK =
+              currentPlayerInTarget.position?.toUpperCase().includes("GOAL") ||
+              currentPlayerInTarget.position?.toUpperCase() === "GK";
+            const isSourceSlotGK = sourceSlot.position === "GK";
+
+            if (
+              isTargetPlayerGK === isSourceSlotGK &&
+              isPositionCompatible(currentPlayerInTarget.position, sourceSlot.position)
+            ) {
+              updateSlot(sourceSlotId, currentPlayerInTarget);
+            } else {
+              updateSlot(sourceSlotId, null);
+            }
           } else if (sourceSlot) {
-            updateSlot(sourceSlotId, null); // Move, clear source
+            updateSlot(sourceSlotId, null);
           }
         } else {
-          // Normal drag from sidebar
           updateSlot(over.id as string, player);
         }
       }
@@ -202,13 +207,25 @@ export default function LineupBuilder() {
   };
 
   const handleSave = async () => {
-    if (!lineupName) return;
+    if (!lineupName.trim()) return;
     setIsSaving(true);
     try {
-      await saveLineup(lineupName);
+      await saveLineup(lineupName.trim());
+
+      if (typeof window !== "undefined") {
+        try {
+          const raw = localStorage.getItem("user_stats_gamification");
+          const current = raw ? JSON.parse(raw) : { totalPlayed: 0, totalWins: 0, streak: 0, xp: 0 };
+          current.xp = (current.xp || 0) + 50;
+          localStorage.setItem("user_stats_gamification", JSON.stringify(current));
+        } catch {
+          // ignore
+        }
+      }
+
       setShowSaveModal(false);
       setLineupName("");
-      showAlert("Success!", "Lineup saved successfully.", "success");
+      showAlert("Lineup Saved", "Your starting XI has been saved and +50 XP awarded.", "success");
     } catch (err) {
       console.error("Save lineup error:", err);
       showAlert("Error", "Failed to save lineup. Please try again.", "error");
@@ -217,25 +234,51 @@ export default function LineupBuilder() {
     }
   };
 
-  // ✅ ฟังก์ชันโหลดแผนกลับมาดู (ไม่ดาวน์โหลด PDF)
   const handleLoadLineup = async (id: string) => {
     try {
       await loadLineup(id);
       setShowLoadModal(false);
-      showAlert("Success!", "Lineup loaded successfully.", "success");
+      showAlert("Lineup Loaded", "Your saved lineup is now on the pitch.", "success");
     } catch (err) {
       console.error("Load lineup error:", err);
       showAlert("Error", "Failed to load lineup.", "error");
     }
   };
 
-  // ✅ ฟังก์ชันดาวน์โหลด PDF แยกต่างหาก
+  const handleDeleteLineup = async (id: string) => {
+    try {
+      const res = await fetch(`/api/lineups/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        setMyLineups((prev) => prev.filter((l) => l.lineupId !== id));
+        showAlert("Lineup Deleted", "The saved formation has been removed.", "info");
+      }
+    } catch (err) {
+      console.error("Delete error:", err);
+      showAlert("Error", "Failed to delete lineup.", "error");
+    }
+  };
+
+  const handleCopyShareLink = (slugOrId: string) => {
+    if (typeof window !== "undefined") {
+      const url = `${window.location.origin}/lineup/${slugOrId}`;
+      navigator.clipboard.writeText(url);
+      showAlert("Link Copied", "Public lineup link copied to clipboard.", "success");
+    }
+  };
+
+  const handleClearPitch = () => {
+    slots.forEach((slot) => {
+      if (slot.player) {
+        updateSlot(slot.id, null);
+      }
+    });
+    setSelectedSlotId(null);
+  };
+
   const handleDownloadPDF = async (id: string, name: string) => {
     try {
       const res = await fetch(`/api/lineups/${id}/pdf`);
-      if (!res.ok) {
-        throw new Error("Failed to generate PDF");
-      }
+      if (!res.ok) throw new Error("Failed to generate PDF");
 
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
@@ -245,14 +288,13 @@ export default function LineupBuilder() {
       a.click();
       window.URL.revokeObjectURL(url);
 
-      showAlert("Success!", "PDF downloaded successfully.", "success");
+      showAlert("PDF Downloaded", "Your lineup sheet has been exported.", "success");
     } catch (err) {
       console.error("Download PDF error:", err);
       showAlert("Error", "Failed to download PDF.", "error");
     }
   };
 
-  // Fetch players with filters
   const fetchPlayersWithFilters = async (
     position?: string,
     filters?: typeof activeFilters,
@@ -262,22 +304,14 @@ export default function LineupBuilder() {
     setIsLoadingPlayers(true);
     try {
       const params = new URLSearchParams();
-
       if (position) params.append("position", position);
-
       if (filters) {
         if (filters.search) params.append("search", filters.search);
+        if (filters.preferredFoot) params.append("foot", filters.preferredFoot);
       }
 
-      console.log(`[Frontend] Fetching players with params:`, params.toString());
-
-      const res = await fetch(
-        `/api/teams/${selectedTeamId}/players?${params.toString()}`,
-      );
+      const res = await fetch(`/api/teams/${selectedTeamId}/players?${params.toString()}`);
       const json = await res.json();
-      
-      console.log(`[Frontend] Final result: ${json.data?.length || 0} players`);
-      
       setSquad(json.data || []);
     } catch (err) {
       console.error("Failed to fetch players:", err);
@@ -287,21 +321,16 @@ export default function LineupBuilder() {
   };
 
   const handleSlotClick = async (slotId: string) => {
-    // Toggle selection - ถ้ากดซ้ำให้ยกเลิก
     if (selectedSlotId === slotId) {
       setSelectedSlotId(null);
-      // โหลดนักเตะทั้งหมดกลับมา
       await fetchPlayersWithFilters(undefined, activeFilters);
       return;
     }
 
     setSelectedSlotId(slotId);
-
-    // Find slot position
     const slot = slots.find((s) => s.id === slotId);
     if (!slot || !selectedTeamId) return;
 
-    // Fetch players by position with current filters
     await fetchPlayersWithFilters(slot.position, activeFilters);
   };
 
@@ -313,205 +342,295 @@ export default function LineupBuilder() {
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <div className="flex flex-col md:flex-row gap-8 h-[calc(100vh-140px)]">
-        <div className="flex-grow flex items-center justify-center glass-panel rounded-3xl p-6 relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent pointer-events-none" />
+      <div className="flex flex-col gap-5">
+        {/* Top Command Bar */}
+        <div className="bg-slate-900 p-4 rounded-lg border border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+              <span>Formation</span>
+              <select
+                value={formation}
+                onChange={(e) => setFormation(e.target.value)}
+                className="bg-slate-950 border border-slate-700 text-emerald-400 text-xs font-semibold rounded-md px-3 py-2 min-h-[38px] focus:outline-none focus:border-emerald-500 cursor-pointer"
+              >
+                {Object.entries(FORMATION_CATEGORIES).map(([category, formations]) => (
+                  <optgroup key={category} label={category} className="bg-slate-900 text-white">
+                    {formations.map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
 
-          <div className="absolute top-6 left-10 z-10 flex flex-col gap-2">
             <button
-              onClick={() => setShowSaveModal(true)}
-              className="bg-emerald-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-emerald-700 transition shadow-md"
+              type="button"
+              onClick={handleClearPitch}
+              className="text-slate-300 hover:text-rose-400 text-xs font-semibold flex items-center gap-1.5 px-3 min-h-[38px] rounded-md bg-slate-950 border border-slate-800 hover:border-slate-700 transition-colors cursor-pointer"
             >
-              Save Lineup
+              <ArrowPathIcon className="w-4 h-4" />
+              <span>Clear XI</span>
             </button>
+          </div>
+
+          <div className="flex items-center gap-2.5">
             <button
+              type="button"
               onClick={() => {
                 setShowLoadModal(true);
                 fetchMyLineups();
               }}
-              className="bg-white/80 text-emerald-900 px-6 py-2 rounded-lg font-bold hover:bg-white transition shadow-md border border-emerald-200"
+              className="px-3.5 min-h-[40px] rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-semibold text-xs transition-colors flex items-center gap-2 cursor-pointer"
             >
-              My Lineups
+              <FolderIcon className="w-4 h-4 text-emerald-400" />
+              <span>My Lineups</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowSaveModal(true)}
+              className="px-4 min-h-[40px] rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors flex items-center gap-2 cursor-pointer"
+            >
+              <BookmarkSquareIcon className="w-4 h-4" />
+              <span>Save Lineup</span>
             </button>
           </div>
-
-          <Pitch
-            slots={slots}
-            selectedSlotId={selectedSlotId}
-            onSlotClick={handleSlotClick}
-            draggedPosition={draggedPlayer?.position}
-          />
         </div>
 
-        <div className="w-full md:w-[380px] glass-panel p-6 rounded-3xl flex flex-col gap-5">
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-black text-emerald-900 uppercase tracking-wide">
-                  {selectedSlot ? selectedSlot.position : "Squad"}
-                </h2>
-                {selectedSlot && (
-                  <p className="text-sm text-emerald-600">
-                    {squad.length} players available
-                  </p>
-                )}
-              </div>
-
-              <select
-                value={formation}
-                onChange={(e) => setFormation(e.target.value)}
-                className="bg-white border border-emerald-200 text-emerald-900 text-sm rounded-lg px-3 py-2 font-medium cursor-pointer"
-              >
-                {Object.entries(FORMATION_CATEGORIES).map(
-                  ([category, formations]) => (
-                    <optgroup key={category} label={category}>
-                      {formations.map((f) => (
-                        <option key={f} value={f}>
-                          {f}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ),
-                )}
-              </select>
-            </div>
-          </div>
-
-          {/* Simple Filter: Search Only */}
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search player..."
-              value={activeFilters.search}
-              onChange={(e) => {
-                const newFilters = { search: e.target.value };
-                setActiveFilters(newFilters);
-                
-                // Clear previous timer
-                if (searchDebounceTimer) {
-                  clearTimeout(searchDebounceTimer);
-                }
-                
-                // Set new timer - search after 300ms of no typing
-                const timer = setTimeout(() => {
-                  if (selectedSlot) {
-                    fetchPlayersWithFilters(selectedSlot.position, newFilters);
-                  } else {
-                    fetchPlayersWithFilters(undefined, newFilters);
-                  }
-                }, 300);
-                
-                setSearchDebounceTimer(timer);
-              }}
-              className="w-full px-4 py-2 rounded-lg bg-white border border-emerald-200 text-emerald-900 text-sm placeholder-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        {/* Workspace: Pitch + Squad Drawer */}
+        <div className="flex flex-col lg:flex-row gap-5 min-h-[680px]">
+          <div className="flex-grow flex items-center justify-center bg-slate-900 rounded-lg p-4 sm:p-6 border border-slate-800 shadow-sm">
+            <Pitch
+              slots={slots}
+              selectedSlotId={selectedSlotId}
+              onSlotClick={handleSlotClick}
+              draggedPosition={draggedPlayer?.position}
             />
           </div>
 
-          <div className="space-y-3 overflow-y-auto overflow-x-visible pr-2 custom-scrollbar flex-1">
-            {isLoadingPlayers ? (
-              <div className="text-center py-8 text-emerald-600 animate-pulse">
-                Loading players...
+          {/* Squad Roster Sidebar */}
+          <aside className="w-full lg:w-[340px] bg-slate-900 p-5 rounded-lg border border-slate-800 shadow-sm flex flex-col gap-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <p className="text-xs text-slate-400">
+                  {selectedSlot ? "Filtering by position" : "Club roster"}
+                </p>
+                <h2 className="text-lg font-bold text-white">
+                  {selectedSlot ? selectedSlot.position : "Full Squad"}
+                </h2>
               </div>
-            ) : squad.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
-                {selectedSlot
-                  ? `No ${selectedSlot.position} players found`
-                  : "Click a position to see players"}
+              <span className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-full tabular-nums">
+                {squad.length}
+              </span>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Search player name..."
+                  value={activeFilters.search}
+                  onChange={(e) => {
+                    const newFilters = { ...activeFilters, search: e.target.value };
+                    setActiveFilters(newFilters);
+
+                    if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+
+                    const timer = setTimeout(() => {
+                      fetchPlayersWithFilters(selectedSlot?.position, newFilters);
+                    }, 300);
+
+                    setSearchDebounceTimer(timer);
+                  }}
+                  className="flex-1 input-dark text-xs py-2"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowFilterDrawer(!showFilterDrawer)}
+                  aria-label="Toggle filters"
+                  className={`w-10 h-10 rounded-md border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                    showFilterDrawer
+                      ? "bg-emerald-600 text-white border-emerald-600"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <AdjustmentsHorizontalIcon className="w-4 h-4" />
+                </button>
               </div>
-            ) : (
-              squad.map((player) => (
-                <DraggablePlayer key={player.id} player={player} />
-              ))
-            )}
-          </div>
+
+              {showFilterDrawer && (
+                <div className="p-3 rounded-md bg-slate-950/70 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 font-medium">Preferred foot</span>
+                  <div className="flex gap-1">
+                    {["ALL", "Left", "Right"].map((foot) => {
+                      const isCurrent =
+                        (foot === "ALL" && !activeFilters.preferredFoot) ||
+                        activeFilters.preferredFoot === foot;
+                      return (
+                        <button
+                          type="button"
+                          key={foot}
+                          onClick={() => {
+                            const newFilters = {
+                              ...activeFilters,
+                              preferredFoot: foot === "ALL" ? undefined : foot,
+                            };
+                            setActiveFilters(newFilters);
+                            fetchPlayersWithFilters(selectedSlot?.position, newFilters);
+                          }}
+                          className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors ${
+                            isCurrent
+                              ? "bg-emerald-600 text-white"
+                              : "bg-slate-800 text-slate-300 hover:text-white"
+                          }`}
+                        >
+                          {foot}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2 overflow-y-auto pr-1 custom-scrollbar flex-1 max-h-[560px]">
+              {isLoadingPlayers ? (
+                <div className="space-y-2 py-2">
+                  {[...Array(6)].map((_, i) => (
+                    <div key={i} className="h-14 bg-slate-950/70 rounded-md animate-pulse" />
+                  ))}
+                </div>
+              ) : squad.length === 0 ? (
+                <div className="text-center py-10 text-slate-400 text-xs">
+                  {selectedSlot
+                    ? `No ${selectedSlot.position} players available.`
+                    : "Select a position on the pitch to filter players."}
+                </div>
+              ) : (
+                squad.map((player) => <DraggablePlayer key={player.id} player={player} />)
+              )}
+            </div>
+          </aside>
         </div>
       </div>
 
       {/* Save Modal */}
       {showSaveModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white p-6 rounded-2xl w-full max-w-sm">
-            <h3 className="text-xl font-bold text-emerald-900 mb-4">
-              Save Lineup
-            </h3>
+        <div className="fixed inset-0 bg-slate-950/80 flex items-center justify-center z-50 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="bg-slate-900 p-6 rounded-xl w-full max-w-sm border border-slate-800 shadow-md"
+          >
+            <h3 className="text-lg font-bold text-white mb-1.5">Save Lineup</h3>
+            <p className="text-xs text-slate-400 mb-4">
+              Name your formation to save it to your profile.
+            </p>
             <input
               type="text"
-              placeholder="Lineup Name (e.g. Dream Team A)"
-              className="w-full p-3 border rounded-lg mb-4"
+              placeholder="e.g. Derby Starting XI"
+              className="w-full input-dark mb-5"
               value={lineupName}
               onChange={(e) => setLineupName(e.target.value)}
+              autoFocus
             />
-            <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setShowSaveModal(false)}
-                className="px-4 py-2 text-gray-500"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSave}
-                disabled={isSaving || !lineupName}
-                className="px-4 py-2 bg-emerald-600 text-white rounded-lg disabled:opacity-50"
-              >
-                {isSaving ? "Saving..." : "Save"}
-              </button>
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <span className="text-xs text-slate-500">+50 XP on save</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSaveModal(false)}
+                  className="px-4 min-h-[40px] rounded-md text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={isSaving || !lineupName.trim()}
+                  className="px-4 min-h-[40px] bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-md disabled:opacity-40 cursor-pointer"
+                >
+                  {isSaving ? "Saving..." : "Save XI"}
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Load Modal - ✅ แก้ไขให้มี 2 ปุ่ม */}
+      {/* My Lineups Modal */}
       {showLoadModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-6">
-          <div className="bg-white p-6 rounded-xl w-full max-w-md max-h-[80vh] flex flex-col">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-bold text-emerald-900">My Lineups</h3>
+        <div className="fixed inset-0 bg-slate-950/80 flex items-center justify-center z-50 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="bg-slate-900 p-6 rounded-xl w-full max-w-lg max-h-[85vh] flex flex-col border border-slate-800 shadow-md"
+          >
+            <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-800">
+              <h3 className="text-lg font-bold text-white">Saved Formations</h3>
               <button
+                type="button"
                 onClick={() => setShowLoadModal(false)}
-                className="text-gray-500 text-2xl hover:text-gray-700"
+                aria-label="Close saved formations"
+                className="text-slate-400 hover:text-white p-1.5 rounded-md hover:bg-slate-800 cursor-pointer"
               >
-                ✕
+                <XMarkIcon className="w-5 h-5" />
               </button>
             </div>
-            <div className="overflow-y-auto flex-1 space-y-2">
+
+            <div className="overflow-y-auto flex-1 divide-y divide-slate-800 custom-scrollbar pr-1">
               {myLineups.length === 0 ? (
-                <p className="text-center text-gray-500 py-8">
-                  No saved lineups yet.
+                <p className="text-center text-slate-400 py-10 text-sm">
+                  No saved lineups yet. Build your starting XI and save it here.
                 </p>
               ) : (
                 myLineups.map((l) => (
-                  <div
-                    key={l.lineupId}
-                    className="p-4 border border-emerald-200 rounded-xl hover:bg-emerald-50 transition"
-                  >
-                    <div className="flex justify-between items-start mb-3">
-                      <div>
-                        <p className="font-bold text-emerald-900 text-lg">
-                          {l.name}
+                  <div key={l.lineupId} className="py-4 first:pt-0 flex flex-col gap-3">
+                    <div className="flex justify-between items-start gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-white text-sm truncate">{l.name}</p>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          {l.formation} — Updated {new Date(l.updatedAt).toLocaleDateString()}
                         </p>
-                        <p className="text-xs text-gray-500">
-                          {l.formation} •{" "}
-                          {new Date(l.updatedAt).toLocaleDateString()}
-                        </p>
+                      </div>
+
+                      <div className="flex gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyShareLink(l.slug || l.lineupId)}
+                          className="p-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
+                          title="Copy Share Link"
+                        >
+                          <ShareIcon className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteLineup(l.lineupId)}
+                          className="p-2 rounded-md bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white cursor-pointer"
+                          title="Delete Lineup"
+                        >
+                          <TrashIcon className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
 
-                    {/* ✅ ปุ่ม 2 ปุ่มแยกกัน */}
                     <div className="flex gap-2">
                       <button
+                        type="button"
                         onClick={() => handleLoadLineup(l.lineupId)}
-                        className="flex-1 bg-emerald-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-emerald-700 transition"
+                        className="flex-1 min-h-[38px] bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer"
                       >
-                        📋 Load Lineup
+                        Load to Pitch
                       </button>
                       <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDownloadPDF(l.lineupId, l.name);
-                        }}
-                        className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition"
+                        type="button"
+                        onClick={() => handleDownloadPDF(l.lineupId, l.name)}
+                        className="px-4 min-h-[38px] bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md text-xs font-semibold transition-colors cursor-pointer"
                       >
-                        📄 Download PDF
+                        Export PDF
                       </button>
                     </div>
                   </div>

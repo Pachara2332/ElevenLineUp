@@ -7,15 +7,6 @@ import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { Team } from "@prisma/client";
 
-keepPreviousData: true;
-
-async function fetchTeams() {
-  const res = await fetch("/api/teams");
-  if (!res.ok) throw new Error("Failed to fetch teams");
-  const json = await res.json();
-  return json.data as Team[];
-}
-
 export default function TeamSelection() {
   const router = useRouter();
   const { selectedTeamId, setSelectedTeamId, resetLineup } = useLineupStore();
@@ -35,44 +26,46 @@ export default function TeamSelection() {
     { name: "Bundesliga", id: "L1" },
     { name: "Ligue 1", id: "FR1" },
   ];
-  // useEffect(() => {
-  //     if (search.length > 0) {
-  //         setSelectedLeague('ALL');
-  //     }
-  // }, [search]); เพื่อกลับมาค้นหาทั้งหมด
 
   const [debouncedSearch, setDebouncedSearch] = useState(search);
 
   useEffect(() => {
     const t = setTimeout(() => {
       setDebouncedSearch(search);
-    }, 300); // delay 300ms
-
+    }, 300);
     return () => clearTimeout(t);
   }, [search]);
 
-  const {
-    data: teams,
-    isLoading,
-    isFetching,
-  } = useQuery<Team[]>({
+  const { data: teams, isLoading, isError, refetch } = useQuery<Team[]>({
     queryKey: ["teams-search", debouncedSearch, selectedLeague],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (debouncedSearch) params.set("q", debouncedSearch);
 
-      // Find competition_id from selected league
       const league = leagues.find((l) => l.name === selectedLeague);
       if (league?.id) params.set("competition_id", league.id);
 
       const res = await fetch(`/api/teams/search?${params.toString()}`);
+      if (!res.ok) {
+        const fallbackRes = await fetch("/api/teams");
+        if (fallbackRes.ok) {
+          const fallbackJson = await fallbackRes.json();
+          return fallbackJson.data;
+        }
+        throw new Error("Failed to load teams");
+      }
       const json = await res.json();
-      return json.data;
+      if ((!json.data || json.data.length === 0) && !debouncedSearch) {
+        const fallbackRes = await fetch("/api/teams");
+        if (fallbackRes.ok) {
+          const fallbackJson = await fallbackRes.json();
+          return fallbackJson.data;
+        }
+      }
+      return json.data || [];
     },
     placeholderData: (prev) => prev,
   });
-
-  const filteredTeams = teams;
 
   const handleContinue = () => {
     if (selectedTeamId) {
@@ -82,86 +75,54 @@ export default function TeamSelection() {
 
   if (isLoading && !teams) {
     return (
-      <div className="w-full max-w-6xl mx-auto p-8 glass-panel rounded-2xl shadow-2xl animate-in fade-in slide-in-from-bottom-8 duration-700">
-        {/* Title Skeleton */}
-        <div className="h-12 w-3/4 max-w-sm bg-emerald-900/10 rounded-xl mx-auto mb-4 animate-pulse" />
-        <div className="h-6 w-1/2 max-w-xs bg-emerald-800/10 rounded-lg mx-auto mb-8 animate-pulse" />
-
-        {/* Search Bar Skeleton */}
-        <div className="flex justify-center mb-10">
-          <div className="w-full max-w-md h-12 bg-white/40 rounded-xl animate-pulse" />
-        </div>
-
-        {/* League Tabs Skeleton */}
-        <div className="flex justify-center gap-3 mb-12 flex-wrap">
-          {[...Array(6)].map((_, i) => (
-            <div
-              key={i}
-              className="h-9 w-24 bg-white/40 rounded-lg animate-pulse"
-            />
-          ))}
-        </div>
-
-        {/* Teams Grid Skeleton */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-12">
+      <div className="w-full max-w-6xl mx-auto p-6 md:p-8 bg-slate-900 rounded-lg border border-slate-800 shadow-sm">
+        <div className="h-9 w-56 bg-slate-800 rounded mx-auto mb-3 animate-pulse" />
+        <div className="h-5 w-72 bg-slate-800/70 rounded mx-auto mb-8 animate-pulse" />
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
           {[...Array(8)].map((_, i) => (
-            <div
-              key={i}
-              className="p-6 rounded-2xl bg-white/20 flex flex-col items-center justify-center gap-4 aspect-square animate-pulse"
-            >
-              {/* Logo placeholder */}
-              <div className="w-20 h-20 bg-white/30 rounded-full" />
-              {/* Name placeholder */}
-              <div className="w-24 h-5 bg-white/30 rounded-md" />
+            <div key={i} className="p-5 rounded-lg bg-slate-950/60 flex flex-col items-center justify-center gap-3 aspect-square animate-pulse">
+              <div className="w-16 h-16 bg-slate-800 rounded-full" />
+              <div className="w-24 h-4 bg-slate-800 rounded" />
             </div>
           ))}
-        </div>
-
-        {/* Button Skeleton */}
-        <div className="flex justify-center">
-          <div className="w-48 h-14 rounded-3xl bg-emerald-600/30 animate-pulse" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="w-full max-w-6xl mx-auto p-8 glass-panel rounded-2xl shadow-2xl animate-in fade-in slide-in-from-bottom-8 duration-700">
-      <h1 className="text-5xl font-black text-center mb-4 text-emerald-900 uppercase tracking-tighter drop-shadow-sm">
-        Select Your Club
-      </h1>
-      <p className="text-center text-emerald-800 mb-8 text-lg font-medium">
-        Choose the badge you fight for
-      </p>
-      <div className="flex justify-center mb-10">
+    <div className="w-full max-w-6xl mx-auto p-6 md:p-8 bg-slate-900 rounded-lg border border-slate-800 shadow-sm">
+      <div className="text-center mb-6">
+        <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight mb-1.5">
+          Select Your Club
+        </h1>
+        <p className="text-slate-400 text-sm">
+          Choose a club to load its squad and build your starting XI.
+        </p>
+      </div>
+
+      <div className="flex justify-center mb-5">
         <input
           type="text"
-          placeholder="Search club..."
+          placeholder="Search club name..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full max-w-md px-5 py-3 rounded-xl 
-                   border border-emerald-200 
-                   shadow-sm focus:outline-none 
-                   focus:ring-2 focus:ring-emerald-500"
+          className="w-full max-w-md input-dark"
         />
       </div>
 
-      {/* {isFetching && (
-        <div className="text-xs text-emerald-600 text-center mb-3">
-          searching...
-        </div>
-      )} */}
       {/* League Tabs */}
-      <div className="flex justify-center gap-3 mb-12 flex-wrap">
+      <div className="flex justify-center gap-2 mb-8 flex-wrap">
         {leagues.map((league) => (
           <button
+            type="button"
             key={league.name}
             onClick={() => setSelectedLeague(league.name)}
             className={clsx(
-              "px-6 py-2 rounded-lg font-bold transition-all duration-300 uppercase tracking-widest text-sm",
+              "px-3.5 py-2 min-h-[38px] rounded-md font-semibold transition-colors text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
               selectedLeague === league.name
-                ? "bg-emerald-600 text-white shadow-lg scale-105"
-                : "bg-white/40 text-emerald-900 hover:bg-white/60",
+                ? "bg-emerald-600 text-white"
+                : "bg-slate-950 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800",
             )}
           >
             {league.name}
@@ -169,63 +130,85 @@ export default function TeamSelection() {
         ))}
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-12">
-        {filteredTeams?.map((team) => (
+      {isError ? (
+        <div className="py-12 text-center space-y-3">
+          <p className="text-sm text-rose-400">Could not load clubs. Please try again.</p>
           <button
-            key={team.teamId}
-            onClick={() => setSelectedTeamId(team.teamId)}
-            onDoubleClick={() => {
-              setSelectedTeamId(team.teamId);
-              router.push(`/lineups/${team.teamId}`);
-            }}
-            className={clsx(
-              "p-6 rounded-2xl border-4 transition-all duration-300 flex flex-col items-center justify-center gap-4 aspect-square group",
-              selectedTeamId === team.teamId
-                ? "border-white bg-white/40 scale-105 shadow-xl"
-                : "border-transparent bg-white/10 hover:bg-white/20 hover:scale-105",
-            )}
+            type="button"
+            onClick={() => refetch()}
+            className="px-4 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white cursor-pointer"
           >
-            <img
-              src={team.logo}
-              alt={team.name}
-              className="w-20 h-20 object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-1"
-            />
-            <span
-              className={clsx(
-                "font-bold text-lg uppercase tracking-wider",
-                selectedTeamId === team.teamId
-                  ? "text-emerald-900"
-                  : "text-emerald-900/70",
-              )}
-            >
-              {team.name}
-            </span>
-            {selectedTeamId === team.teamId && (
-              <p className="text-xs font-semibold animate-fade-in">
-                <span className="text-emerald-900">Double click</span>
-                <span className="text-emerald-500"> to start instantly</span>
-              </p>
-            )}
+            Retry
           </button>
-        ))}
-      </div>
+        </div>
+      ) : !teams || teams.length === 0 ? (
+        <div className="py-12 text-center space-y-3 bg-slate-950/60 rounded-lg mb-8">
+          <p className="text-sm text-slate-300 font-medium">No clubs matched your filter.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setSelectedLeague("ALL");
+            }}
+            className="px-3.5 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white cursor-pointer"
+          >
+            Reset filters
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-8">
+          {teams.map((team) => {
+            const isSelected = selectedTeamId === team.teamId;
+            return (
+              <button
+                type="button"
+                key={team.teamId}
+                onClick={() => setSelectedTeamId(team.teamId)}
+                onDoubleClick={() => {
+                  setSelectedTeamId(team.teamId);
+                  router.push(`/lineups/${team.teamId}`);
+                }}
+                className={clsx(
+                  "p-5 rounded-lg border transition-colors flex flex-col items-center justify-center gap-3 aspect-square cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                  isSelected
+                    ? "border-emerald-500 bg-emerald-500/10"
+                    : "border-slate-800 bg-slate-950/60 hover:border-slate-700 hover:bg-slate-800/50",
+                )}
+              >
+                <div className="w-16 h-16 flex items-center justify-center">
+                  <img
+                    src={team.logo}
+                    alt={team.name}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <span
+                  className={clsx(
+                    "font-semibold text-sm text-center line-clamp-1",
+                    isSelected ? "text-emerald-400" : "text-slate-200",
+                  )}
+                >
+                  {team.name}
+                </span>
+                {isSelected && (
+                  <span className="text-xs font-medium text-emerald-400">
+                    Selected
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="flex justify-center">
         <button
+          type="button"
           onClick={handleContinue}
           disabled={!selectedTeamId}
-          className="
-    px-12 py-4 rounded-3xl 
-    bg-emerald-600 text-white
-    text-xl tracking-widest uppercase font-bold
-    shadow-lg shadow-emerald-500/40
-    transition-all duration-300
-    hover:bg-emerald-500 hover:scale-105
-    active:scale-95
-    disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100
-  "
+          className="btn-primary-green min-w-[220px] text-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
-          Start Building
+          Continue to Pitch
         </button>
       </div>
     </div>

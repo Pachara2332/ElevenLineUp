@@ -3,7 +3,7 @@
 import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeftIcon } from '@heroicons/react/24/solid';
+import { ChevronLeftIcon } from '@heroicons/react/24/solid';
 import { useLanguage } from '@/contexts/LanguageContext';
 import AuthNavbar from '@/components/AuthNavbar';
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
@@ -61,19 +61,19 @@ function ResetPasswordForm() {
 
     if (!token) {
         return (
-            <div className="glass-panel-dark p-12 rounded-xl text-center max-w-md w-full animate-in fade-in zoom-in duration-500">
-                <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-                    <span className="text-3xl">⚠️</span>
+            <div className="glass-panel-dark p-8 rounded-lg text-center max-w-sm w-full animate-in fade-in duration-500">
+                <div className="w-12 h-12 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span className="text-2xl">⚠️</span>
                 </div>
-                <h1 className="text-2xl font-black text-white mb-4 uppercase tracking-tighter">Invalid Token</h1>
-                <p className="text-white/40 text-sm font-medium mb-8">
+                <h1 className="text-xl font-bold text-white mb-2 tracking-tight">Invalid Token</h1>
+                <p className="text-white/40 text-sm mb-6">
                     The reset link is invalid or has expired. Please request a new one.
                 </p>
                 <Link 
                     href="/login" 
-                    className="inline-flex items-center gap-2 text-[#10b981] font-bold hover:text-white transition-colors"
+                    className="inline-flex items-center gap-2 text-[#10b981] font-semibold text-sm hover:underline transition-colors"
                 >
-                    <ArrowLeftIcon className="w-4 h-4" />
+                    <ChevronLeftIcon className="w-4 h-4" />
                     {t.auth.back_to_login}
                 </Link>
             </div>
@@ -81,31 +81,31 @@ function ResetPasswordForm() {
     }
 
     return (
-        <div className="glass-panel-dark max-w-md w-full mx-auto p-10 md:p-12 rounded-xl shadow-2xl relative z-10 animate-in fade-in duration-700">
-            <div className="text-center mb-10">
-                <h1 className="text-4xl font-black text-white mb-2 tracking-tighter uppercase whitespace-nowrap">
+        <div className="glass-panel-dark max-w-sm w-full mx-auto p-8 rounded-lg relative z-10 animate-in fade-in duration-500">
+            <div className="text-center mb-8">
+                <h1 className="text-2xl font-bold text-white mb-1 tracking-tight">
                     {t.auth.reset_password_title}
                 </h1>
-                <p className="text-white/40 text-sm font-medium">
+                <p className="text-white/40 text-sm">
                     {t.auth.reset_password_subtitle}
                 </p>
             </div>
 
             {message && (
-                <div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-3">
-                    <span className="text-emerald-500 text-lg flex-shrink-0">✓</span>
-                    <span className="text-emerald-200 font-semibold text-xs">{message}</span>
+                <div className="mb-5 p-3 rounded-md bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-3">
+                    <span className="text-emerald-400 text-sm flex-shrink-0">✓</span>
+                    <span className="text-emerald-300 text-sm">{message}</span>
                 </div>
             )}
 
             {error && (
-                <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center gap-3 animate-shake">
-                    <span className="text-red-500 text-lg flex-shrink-0">⚠</span>
-                    <span className="text-red-200 font-semibold text-xs">{error}</span>
+                <div className="mb-5 p-3 rounded-md bg-red-500/10 border border-red-500/20 flex items-center gap-3">
+                    <span className="text-red-400 text-sm flex-shrink-0">⚠</span>
+                    <span className="text-red-300 text-sm">{error}</span>
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
                     <label className="label-dark px-1 !mb-0">{t.auth.password}</label>
                     <div className="relative group">
@@ -141,7 +141,7 @@ function ResetPasswordForm() {
                 <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="text-[10px] text-white/30 hover:text-[#10b981] font-bold uppercase tracking-widest self-end transition-colors"
+                    className="text-[11px] text-white/40 hover:text-[#10b981] font-medium self-end transition-colors"
                 >
                     {showPassword ? 'Hide Password' : 'Show Password'}
                 </button>
@@ -150,7 +150,7 @@ function ResetPasswordForm() {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="relative flex w-full items-center justify-center bg-[#10b981] hover:bg-[#059669] text-white py-4 px-8 rounded-xl text-sm font-bold uppercase tracking-[0.2em] shadow-[0_4px_20px_rgba(16,185,129,0.2)] hover:shadow-[0_6px_25px_rgba(16,185,129,0.4)] transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed hover:-translate-y-1"
+                        className="w-full flex items-center justify-center bg-[#10b981] hover:bg-[#059669] text-white py-3 px-6 rounded-md text-sm font-semibold transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {loading ? (
                             <span className="flex items-center gap-3">
@@ -172,9 +172,6 @@ export default function ResetPasswordPage() {
 
     return (
         <main className="auth-page-bg min-h-screen flex items-center justify-center p-6 relative overflow-hidden">
-            {/* Decorative Blur (Subtle) */}
-            <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-[#10b981]/10 rounded-full blur-[120px] pointer-events-none" />
-
             {/* Unified Auth Navbar */}
             <AuthNavbar backHref="/login" backLabel={t.auth.back_to_login} />
 

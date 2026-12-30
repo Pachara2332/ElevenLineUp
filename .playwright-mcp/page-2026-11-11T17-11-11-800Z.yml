@@ -1,0 +1,23 @@
+- generic [ref=f7e1]:
+  - main [ref=f7e3]:
+    - generic [ref=f7e4]:
+      - generic [ref=f7e6]:
+        - button "Training Ground" [ref=f7e7]
+        - generic [ref=f7e11]: WHO ARE YA?
+      - generic [ref=f7e12]:
+        - generic [ref=f7e13]:
+          - generic [ref=f7e14]:
+            - generic [ref=f7e19]:
+              - heading "MYSTERY SCOUT" [level=1] [ref=f7e20]
+              - text: Uncover the blurred Premier League star
+            - generic [ref=f7e21]: Tactical Recon +35 XP
+          - generic [ref=f7e24]:
+            - generic [ref=f7e25]: Intel Attempts
+            - generic [ref=f7e26]: 0/8
+        - generic [ref=f7e27]:
+          - generic [ref=f7e28]:
+            - img "Mystery Player"
+          - generic [ref=f7e30]:
+            - textbox "Type player name or surname..." [active] [ref=f7e31]
+            - button "Confirm" [disabled] [ref=f7e32]
+  - alert [ref=f7e33]

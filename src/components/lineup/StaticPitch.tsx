@@ -60,7 +60,7 @@ const StaticPitchSlot: React.FC<{ slot: LineupSlot }> = ({ slot }) => {
         >
             <div
                 className={clsx(
-                    "w-full h-full rounded-2xl flex flex-col items-center justify-center transition-all duration-300",
+                    "w-full h-full rounded-xl flex flex-col items-center justify-center transition-all duration-300",
                     hasPlayer &&
                     "bg-gradient-to-b from-slate-800/90 to-slate-900/90 backdrop-blur-sm shadow-xl hover:scale-[1.5] hover:z-50 hover:shadow-2xl",
                     !hasPlayer &&
@@ -71,8 +71,8 @@ const StaticPitchSlot: React.FC<{ slot: LineupSlot }> = ({ slot }) => {
                     <>
                         {/* Hover popup - with image */}
                         <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none z-50">
-                            <div className="bg-slate-900 rounded-xl p-2 shadow-xl border border-slate-600 whitespace-nowrap flex items-center gap-2">
-                                <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-700 flex-shrink-0">
+                            <div className="bg-slate-900 rounded-lg p-2 shadow-xl border border-slate-600 whitespace-nowrap flex items-center gap-2">
+                                <div className="w-10 h-10 rounded-full overflow-hidden bg-slate-700 flex-shrink-0">
                                     {showImage ? (
                                         <img
                                             src={slot.playerImage!}
@@ -98,7 +98,7 @@ const StaticPitchSlot: React.FC<{ slot: LineupSlot }> = ({ slot }) => {
                         </div>
 
                         {/* Player image */}
-                        <div className="w-11 h-11 rounded-xl overflow-hidden ring-2 ring-white/50 bg-slate-700 flex-shrink-0 shadow-lg">
+                        <div className="w-11 h-11 rounded-full overflow-hidden ring-2 ring-white/50 bg-slate-700 flex-shrink-0 shadow-lg">
                             {showImage ? (
                                 <img
                                     src={slot.playerImage!}
@@ -131,7 +131,7 @@ const StaticPitchSlot: React.FC<{ slot: LineupSlot }> = ({ slot }) => {
 
 export const StaticPitch: React.FC<StaticPitchProps> = ({ slots }) => {
     return (
-        <div className="relative w-full aspect-[2/3] max-w-md mx-auto rounded-2xl shadow-2xl overflow-hidden">
+        <div className="relative w-full aspect-[2/3] max-w-md mx-auto rounded-xl shadow-2xl overflow-hidden">
             {/* Pitch background with gradient */}
             <div className="absolute inset-0 bg-gradient-to-b from-green-600 via-green-700 to-green-800" />
 

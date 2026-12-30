@@ -2,23 +2,31 @@ import { notFound } from "next/navigation";
 import prisma from "@/lib/prisma";
 import Image from "next/image";
 import Link from "next/link";
-import { BADGES } from "@/features/gamification/services/xp-service";
-import { Metadata } from 'next';
+import { Metadata } from "next";
 import PublicProfileSceneClient from "@/components/profile/PublicProfileSceneClient";
+import FollowButton from "@/components/community/FollowButton";
+import { ChevronLeftIcon } from "@heroicons/react/24/outline";
+
+export const dynamic = "force-dynamic";
 
 type Props = {
-    params: { username: string };
+    params: Promise<{ username: string }>;
 };
 
-// Phase G: SEO & Share Optimization
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-    const user = await prisma.user.findUnique({
-        where: { username: params.username },
-        select: { name: true, username: true, avatar: true }
-    });
+    const { username } = await params;
+    let user: any = null;
+    try {
+        user = await prisma.user.findUnique({
+            where: { username },
+            select: { name: true, username: true, avatar: true }
+        });
+    } catch {
+        return { title: "Tactical Profile | ElevenLineUp" };
+    }
 
     if (!user) {
-        return { title: 'User Not Found | ElevenLineUp' };
+        return { title: "User Not Found | ElevenLineUp" };
     }
 
     return {
@@ -27,29 +35,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         openGraph: {
             title: `${user.name} (@${user.username}) | ElevenLineUp`,
             description: `Check out ${user.name}'s football tactical profile, stats, and badges on ElevenLineUp.`,
-            // Phase 2 OG Image placeholder
-            // images: [`/api/og/profile/${user.username}`] 
         }
     };
 }
 
 export default async function PublicProfilePage({ params }: Props) {
-    const { username } = params;
+    const { username } = await params;
 
-    const user = await prisma.user.findUnique({
-        where: { username },
-        include: {
-            userStats: true,
-            favoriteTeams: {
-                include: { team: true }
-            },
-            quizAttempts: {
-                orderBy: { createdAt: 'desc' },
-                take: 3,
-                include: { quiz: true }
+    let user: any = null;
+    try {
+        user = await prisma.user.findUnique({
+            where: { username },
+            include: {
+                userStats: true,
+                favoriteTeams: {
+                    include: { team: true }
+                },
+                quizAttempts: {
+                    orderBy: { createdAt: "desc" },
+                    take: 5,
+                    include: { quiz: true }
+                }
             }
-        }
-    });
+        });
+    } catch {
+        user = null;
+    }
 
     if (!user) {
         notFound();
@@ -59,116 +70,135 @@ export default async function PublicProfilePage({ params }: Props) {
     const highestBadge = stats.badges.length > 0 ? stats.badges[stats.badges.length - 1] : "First Team Squad";
 
     return (
-        <div className="relative max-w-4xl mx-auto py-10 px-4 space-y-8 animate-in fade-in duration-500 overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-b from-emerald-50/70 via-white to-slate-100/70 -z-20" />
-            <PublicProfileSceneClient />
-            {/* Header Section */}
-            <div className="bg-white/80 dark:bg-gray-800/80 rounded-[2rem] p-8 shadow-xl backdrop-blur-md border border-emerald-100 dark:border-emerald-900/30 flex flex-col md:flex-row items-center md:items-start gap-8 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-400 rounded-full blur-[100px] opacity-20 pointer-events-none"></div>
-
-                <div className="w-32 h-32 md:w-40 md:h-40 rounded-full overflow-hidden border-4 border-emerald-500 shadow-lg relative shrink-0 bg-slate-200">
-                    {user.avatar ? (
-                        <Image src={user.avatar} alt={user.name} fill className="object-cover" />
-                    ) : (
-                        <div className="w-full h-full flex items-center justify-center text-5xl font-black text-slate-400">
-                            {user.name.charAt(0).toUpperCase()}
-                        </div>
-                    )}
+        <div className="min-h-screen bg-slate-950 text-white pb-16">
+            <header className="sticky top-0 z-40 bg-slate-950 border-b border-slate-800 px-4 py-3.5 mb-8">
+                <div className="max-w-5xl mx-auto flex items-center justify-between">
+                    <Link
+                        href="/dashboard"
+                        className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 font-medium border border-slate-800 text-xs transition-colors"
+                    >
+                        <ChevronLeftIcon className="w-4 h-4 text-emerald-400" />
+                        <span>Dashboard</span>
+                    </Link>
+                    <span className="font-brand font-extrabold text-white text-base tracking-tight">
+                        ELEVEN <span className="text-emerald-400">LINEUP</span>
+                    </span>
                 </div>
+            </header>
 
-                <div className="flex-1 text-center md:text-left z-10">
-                    <h1 className="text-4xl font-black text-slate-800 dark:text-white mb-2">{user.name}</h1>
-                    <p className="text-xl text-emerald-600 font-bold mb-4">@{user.username}</p>
+            <div className="max-w-5xl mx-auto px-4 space-y-6">
+                <PublicProfileSceneClient />
 
-                    <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-full font-bold shadow-md">
-                        <span>🏆</span> {highestBadge}
+                {/* Profile Header */}
+                <section className="bg-slate-900 rounded-lg p-6 md:p-8 border border-slate-800 shadow-sm flex flex-col md:flex-row items-center md:items-start gap-6">
+                    <div className="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-2 border-emerald-500/60 relative shrink-0 bg-slate-800">
+                        {user.avatar ? (
+                            <Image src={user.avatar} alt={user.name} fill className="object-cover" />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center text-3xl font-bold text-emerald-400">
+                                {user.name.charAt(0).toUpperCase()}
+                            </div>
+                        )}
                     </div>
 
-                    {stats.badges.length > 0 && (
-                        <div className="mt-6 flex flex-wrap gap-2 justify-center md:justify-start">
-                            {stats.badges.map((badge, idx) => (
-                                <span key={idx} className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-                                    {badge}
-                                </span>
-                            ))}
+                    <div className="flex-1 text-center md:text-left min-w-0">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-3">
+                            <div>
+                                <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">{user.name}</h1>
+                                <p className="text-sm text-emerald-400 font-medium">@{user.username}</p>
+                            </div>
+                            <div>
+                                <FollowButton targetUserId={user.userId} initialIsFollowing={false} />
+                            </div>
                         </div>
-                    )}
-                </div>
-            </div>
 
-            {/* Stats Row */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-md border border-gray-100 dark:border-gray-700 text-center hover:-translate-y-1 transition-transform">
-                    <div className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-2">Total XP</div>
-                    <div className="text-4xl font-black text-emerald-600">{stats.xp.toLocaleString()}</div>
-                </div>
-                <div className="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-md border border-gray-100 dark:border-gray-700 text-center hover:-translate-y-1 transition-transform">
-                    <div className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-2">Current Streak</div>
-                    <div className="text-4xl font-black text-orange-500 flex items-center justify-center gap-2">
-                        {stats.streak} <span className="text-2xl">🔥</span>
+                        <div className="inline-flex items-center px-3 py-1 bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 rounded-full font-medium text-xs">
+                            {highestBadge}
+                        </div>
+
+                        {stats.badges.length > 0 && (
+                            <div className="mt-4 flex flex-wrap gap-2 justify-center md:justify-start">
+                                {stats.badges.map((badge: string, idx: number) => (
+                                    <span
+                                        key={idx}
+                                        className="bg-slate-950 border border-slate-800 text-slate-300 text-xs font-medium px-2.5 py-1 rounded-md"
+                                    >
+                                        {badge}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
                     </div>
-                </div>
-                <div className="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-md border border-gray-100 dark:border-gray-700 text-center hover:-translate-y-1 transition-transform">
-                    <div className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-2">Prediction Acc.</div>
-                    <div className="text-4xl font-black text-blue-500">{stats.predictionAccuracy}%</div>
-                </div>
-            </div>
+                </section>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Favorite Teams */}
-                <div className="bg-white dark:bg-gray-800 rounded-3xl p-8 shadow-md border border-gray-100 dark:border-gray-700">
-                    <h2 className="text-2xl font-black text-slate-800 dark:text-white mb-6 flex items-center gap-2">
-                        <span>🛡️</span> Favorite Teams
-                    </h2>
-                    {user.favoriteTeams.length > 0 ? (
-                        <div className="grid grid-cols-2 gap-4">
-                            {user.favoriteTeams.map((ft) => (
-                                <div key={ft.teamId} className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
-                                    <div className="w-12 h-12 relative rounded-full overflow-hidden bg-white p-1 shrink-0">
-                                        <Image src={ft.team.logo} alt={ft.team.name} fill className="object-contain p-1" />
-                                    </div>
-                                    <span className="font-bold text-sm text-slate-700 dark:text-slate-300 line-clamp-2">{ft.team.name}</span>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="text-center p-8 bg-slate-50 dark:bg-slate-900 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700">
-                            <p className="text-slate-500 font-medium">This user hasn't selected any favorite teams yet.</p>
-                        </div>
-                    )}
-                </div>
+                {/* Stats Row */}
+                <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="bg-slate-900 rounded-lg p-5 border border-slate-800 text-center">
+                        <div className="text-xs font-medium text-slate-400 mb-1">Total XP</div>
+                        <div className="text-3xl font-bold text-emerald-400 tabular-nums">{stats.xp.toLocaleString()}</div>
+                    </div>
+                    <div className="bg-slate-900 rounded-lg p-5 border border-slate-800 text-center">
+                        <div className="text-xs font-medium text-slate-400 mb-1">Daily Streak</div>
+                        <div className="text-3xl font-bold text-white tabular-nums">{stats.streak}</div>
+                    </div>
+                    <div className="bg-slate-900 rounded-lg p-5 border border-slate-800 text-center">
+                        <div className="text-xs font-medium text-slate-400 mb-1">Prediction Accuracy</div>
+                        <div className="text-3xl font-bold text-white tabular-nums">{stats.predictionAccuracy}%</div>
+                    </div>
+                </section>
 
-                {/* Recent Quiz Activity */}
-                <div className="bg-white dark:bg-gray-800 rounded-3xl p-8 shadow-md border border-gray-100 dark:border-gray-700">
-                    <h2 className="text-2xl font-black text-slate-800 dark:text-white mb-6 flex items-center gap-2">
-                        <span>🧠</span> Brain Games Activity
-                    </h2>
-                    {user.quizAttempts.length > 0 ? (
-                        <div className="space-y-4">
-                            {user.quizAttempts.map((attempt) => (
-                                <div key={attempt.id} className="flex justify-between items-center p-4 rounded-2xl bg-slate-50 dark:bg-slate-900">
-                                    <div>
-                                        <div className="font-bold text-slate-700 dark:text-slate-300">
-                                            {attempt.quiz.type.replace('_', ' ')}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* Favorite Teams */}
+                    <section className="bg-slate-900 rounded-lg p-6 border border-slate-800">
+                        <h2 className="text-base font-bold text-white mb-4">Favorite Teams</h2>
+                        {user.favoriteTeams.length > 0 ? (
+                            <div className="grid grid-cols-2 gap-3">
+                                {user.favoriteTeams.map((ft: any) => (
+                                    <div key={ft.teamId} className="flex items-center gap-3 p-3 rounded-md bg-slate-950/70">
+                                        <div className="w-8 h-8 relative shrink-0">
+                                            <Image src={ft.team.logo} alt={ft.team.name} fill className="object-contain" />
                                         </div>
-                                        <div className="text-xs text-slate-400 flex items-center gap-2 mt-1">
-                                            <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${attempt.quiz.difficulty === 'HARDCORE' ? 'bg-orange-100 text-orange-600' : 'bg-emerald-100 text-emerald-600'}`}>
-                                                {attempt.quiz.difficulty}
-                                            </span>
-                                            {new Date(attempt.createdAt).toLocaleDateString()}
+                                        <span className="font-medium text-sm text-slate-200 truncate">{ft.team.name}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-slate-400 text-sm py-6 text-center bg-slate-950/50 rounded-md">
+                                No favorite teams selected yet.
+                            </p>
+                        )}
+                    </section>
+
+                    {/* Recent Quiz Activity */}
+                    <section className="bg-slate-900 rounded-lg p-6 border border-slate-800">
+                        <h2 className="text-base font-bold text-white mb-4">Recent Quiz Activity</h2>
+                        {user.quizAttempts.length > 0 ? (
+                            <div className="divide-y divide-slate-800">
+                                {user.quizAttempts.map((attempt: any) => (
+                                    <div key={attempt.id} className="flex justify-between items-center py-3 first:pt-0 last:pb-0">
+                                        <div>
+                                            <div className="font-semibold text-white text-sm">
+                                                {attempt.quiz.type.replace(/_/g, " ")}
+                                            </div>
+                                            <div className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
+                                                <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-medium text-[11px]">
+                                                    {attempt.quiz.difficulty}
+                                                </span>
+                                                <span>{new Date(attempt.createdAt).toLocaleDateString()}</span>
+                                            </div>
+                                        </div>
+                                        <div className={`font-semibold text-sm tabular-nums ${attempt.isCorrect ? "text-emerald-400" : "text-rose-400"}`}>
+                                            {attempt.isCorrect ? `+${attempt.xpEarned} XP` : "Missed"}
                                         </div>
                                     </div>
-                                    <div className={`font-black text-lg ${attempt.isCorrect ? 'text-emerald-500' : 'text-rose-500'}`}>
-                                        {attempt.isCorrect ? `+${attempt.xpEarned} XP` : 'Failed'}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="text-center p-8 bg-slate-50 dark:bg-slate-900 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700">
-                            <p className="text-slate-500 font-medium">No recent quiz activity.</p>
-                        </div>
-                    )}
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-slate-400 text-sm py-6 text-center bg-slate-950/50 rounded-md">
+                                No quiz activity recorded yet.
+                            </p>
+                        )}
+                    </section>
                 </div>
             </div>
         </div>

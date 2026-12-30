@@ -2,7 +2,13 @@
 
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { UsersIcon, ViewColumnsIcon, ChatBubbleLeftRightIcon, CalendarDaysIcon } from '@heroicons/react/24/outline';
+import {
+    UsersIcon,
+    ViewColumnsIcon,
+    ChatBubbleLeftRightIcon,
+    CalendarDaysIcon,
+    ArrowUpRightIcon,
+} from '@heroicons/react/24/outline';
 
 type OverviewProps = {
     usersCount: number;
@@ -15,81 +21,110 @@ export default function AdminOverviewClient({ usersCount, lineupsCount, postsCou
     const { t } = useLanguage();
 
     return (
-        <div className="space-y-8 animate-in fade-in duration-500">
-            <div>
-                <h1 className="text-4xl font-black text-emerald-950 dark:text-emerald-500 drop-shadow-sm tracking-tight mb-2">
+        <div className="space-y-6">
+            <section className="bg-slate-900 rounded-lg p-6 border border-slate-800 shadow-sm">
+                <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
                     {t.admin.dashboard.title}
                 </h1>
-                <p className="text-emerald-700/80 dark:text-emerald-200/60 font-medium text-lg">
+                <p className="text-slate-400 text-sm mt-1 max-w-xl">
                     {t.admin.dashboard.subtitle}
                 </p>
-            </div>
+            </section>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <StatCard title={t.admin.dashboard.total_users} value={usersCount} icon={<UsersIcon className="w-8 h-8 text-blue-500" />} />
-                <StatCard title={t.admin.dashboard.total_lineups} value={lineupsCount} icon={<ViewColumnsIcon className="w-8 h-8 text-emerald-500" />} />
-                <StatCard title={t.admin.dashboard.total_posts} value={postsCount} icon={<ChatBubbleLeftRightIcon className="w-8 h-8 text-purple-500" />} />
-                <StatCard title={t.admin.dashboard.total_fixtures} value={fixturesCount} icon={<CalendarDaysIcon className="w-8 h-8 text-orange-500" />} />
-            </div>
+            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <StatCard
+                    title={t.admin.dashboard.total_users}
+                    value={usersCount}
+                    icon={<UsersIcon className="w-5 h-5 text-emerald-400" />}
+                />
+                <StatCard
+                    title={t.admin.dashboard.total_lineups}
+                    value={lineupsCount}
+                    icon={<ViewColumnsIcon className="w-5 h-5 text-emerald-400" />}
+                />
+                <StatCard
+                    title={t.admin.dashboard.total_posts}
+                    value={postsCount}
+                    icon={<ChatBubbleLeftRightIcon className="w-5 h-5 text-emerald-400" />}
+                />
+                <StatCard
+                    title={t.admin.dashboard.total_fixtures}
+                    value={fixturesCount}
+                    icon={<CalendarDaysIcon className="w-5 h-5 text-emerald-400" />}
+                />
+            </section>
 
-            <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <ActionCard
                     href="/admin/standings"
                     title={t.admin.dashboard.manage_standings}
                     desc={t.admin.dashboard.manage_standings_desc}
-                    colorClass="bg-emerald-50 text-emerald-900 border-emerald-200 hover:border-emerald-400 group-hover:bg-emerald-100"
                 />
                 <ActionCard
                     href="/admin/fixtures"
                     title={t.admin.dashboard.manage_fixtures}
                     desc={t.admin.dashboard.manage_fixtures_desc}
-                    colorClass="bg-blue-50 text-blue-900 border-blue-200 hover:border-blue-400 group-hover:bg-blue-100"
                 />
                 <ActionCard
                     href="/admin/users"
                     title={t.admin.dashboard.manage_users}
                     desc={t.admin.dashboard.manage_users_desc}
-                    colorClass="bg-purple-50 text-purple-900 border-purple-200 hover:border-purple-400 group-hover:bg-purple-100"
                 />
                 <ActionCard
                     href="/admin/posts"
                     title={t.admin.dashboard.moderate_posts}
                     desc={t.admin.dashboard.moderate_posts_desc}
-                    colorClass="bg-red-50 text-red-900 border-red-200 hover:border-red-400 group-hover:bg-red-100"
                 />
+            </section>
+        </div>
+    );
+}
+
+function StatCard({
+    title,
+    value,
+    icon,
+}: {
+    title: string;
+    value: number;
+    icon: React.ReactNode;
+}) {
+    return (
+        <div className="bg-slate-900 p-5 rounded-lg border border-slate-800 shadow-sm flex justify-between items-start">
+            <div>
+                <h3 className="text-xs font-medium text-slate-400 mb-1.5">{title}</h3>
+                <p className="text-3xl font-bold text-white tabular-nums">{value}</p>
+            </div>
+            <div className="p-2.5 bg-slate-950 border border-slate-800 rounded-md">
+                {icon}
             </div>
         </div>
     );
 }
 
-function StatCard({ title, value, icon }: { title: string; value: number; icon: React.ReactNode }) {
+function ActionCard({
+    href,
+    title,
+    desc,
+}: {
+    href: string;
+    title: string;
+    desc: string;
+}) {
     return (
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-emerald-100 dark:border-gray-700 hover:shadow-md transition-shadow relative overflow-hidden group">
-            <div className="absolute -right-4 -top-4 opacity-5 group-hover:opacity-10 transition-opacity transform group-hover:scale-110 duration-500">
-                <div className="w-32 h-32">{icon}</div>
+        <Link
+            href={href}
+            className="bg-slate-900 block p-6 rounded-lg border border-slate-800 hover:border-emerald-500/40 transition-colors group shadow-sm"
+        >
+            <div className="flex justify-between items-start gap-4 mb-2">
+                <h2 className="text-base font-bold text-white group-hover:text-emerald-400 transition-colors">
+                    {title}
+                </h2>
+                <ArrowUpRightIcon className="w-4 h-4 text-slate-400 group-hover:text-emerald-400 shrink-0 transition-colors" />
             </div>
-            <div className="flex justify-between items-start relative z-10">
-                <div>
-                    <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 mb-2 uppercase tracking-wide">{title}</h3>
-                    <p className="text-4xl font-black text-gray-900 dark:text-gray-100">{value}</p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-xl">
-                    {icon}
-                </div>
-            </div>
-        </div>
-    );
-}
-
-function ActionCard({ href, title, desc, colorClass }: { href: string, title: string, desc: string, colorClass: string }) {
-    return (
-        <Link href={href} className={`block p-8 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 border ${colorClass.split(' ')[2]} dark:bg-gray-800 group relative overflow-hidden`}>
-            <div className={`absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-300 ${colorClass.split(' ')[0]}`}></div>
-            <h2 className={`text-2xl font-bold mb-3 ${colorClass.split(' ')[1]} dark:text-gray-100 flex items-center justify-between`}>
-                {title}
-                <span className="opacity-0 group-hover:opacity-100 transform translate-x-4 group-hover:translate-x-0 transition-all duration-300 text-xl">→</span>
-            </h2>
-            <p className="text-gray-600 dark:text-gray-400 font-medium">{desc}</p>
+            <p className="text-slate-400 text-sm leading-relaxed">
+                {desc}
+            </p>
         </Link>
     );
 }

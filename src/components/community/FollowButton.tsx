@@ -6,11 +6,11 @@ import { UserPlusIcon, UserMinusIcon } from '@heroicons/react/24/solid';
 
 interface FollowButtonProps {
     targetUserId: string;
-    initialIsFollowing: boolean;
+    initialIsFollowing?: boolean;
     onToggle?: (isFollowing: boolean) => void;
 }
 
-export default function FollowButton({ targetUserId, initialIsFollowing, onToggle }: FollowButtonProps) {
+export default function FollowButton({ targetUserId, initialIsFollowing = false, onToggle }: FollowButtonProps) {
     const [isFollowing, setIsFollowing] = useState(initialIsFollowing);
     const [isLoading, setIsLoading] = useState(false);
     const router = useRouter();
@@ -43,9 +43,9 @@ export default function FollowButton({ targetUserId, initialIsFollowing, onToggl
         <button
             onClick={handleFollow}
             disabled={isLoading}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full font-bold transition-all duration-300 ${isFollowing
-                    ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300'
-                    : 'bg-emerald-600 text-white hover:bg-emerald-500 shadow-md hover:shadow-lg'
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-all duration-200 cursor-pointer ${isFollowing
+                    ? 'bg-white/10 text-emerald-300 border border-emerald-500/30 hover:bg-white/15'
+                    : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 shadow-md shadow-emerald-500/20 active:scale-95'
                 }`}
         >
             {isLoading ? (

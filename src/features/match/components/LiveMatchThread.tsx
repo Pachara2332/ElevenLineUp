@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import io, { Socket } from 'socket.io-client';
 import { formatDistanceToNow } from 'date-fns';
-import { PaperAirplaneIcon } from '@heroicons/react/24/solid';
+import { PaperAirplaneIcon } from '@heroicons/react/24/outline';
 
 type MatchMessage = {
     id: string;
@@ -22,20 +22,18 @@ export default function LiveMatchThread({ fixtureId }: { fixtureId: string }) {
     const [messages, setMessages] = useState<MatchMessage[]>([]);
     const [inputText, setInputText] = useState('');
     const [loading, setLoading] = useState(true);
-    const [socket, setSocket] = useState<Socket | null>(null);
+    const [, setSocket] = useState<Socket | null>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
-    // Auto-scroll to bottom of chat
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     };
 
-    useEffect(() => scrollToBottom, [messages]);
+    useEffect(() => scrollToBottom(), [messages]);
 
     useEffect(() => {
         if (!user) return;
 
-        // Load initial history
         let isMounted = true;
         fetch(`/api/match/${fixtureId}/thread`)
             .then(r => r.json())
@@ -44,17 +42,14 @@ export default function LiveMatchThread({ fixtureId }: { fixtureId: string }) {
                     setMessages(data.messages);
                 }
             })
-            .finally(() => { if (isMounted) setLoading(false); });
+            .finally(() => {
+                if (isMounted) setLoading(false);
+            });
 
-        // Connect to WebSocket namespace `/match`
-        const newSocket = io('/match', {
-            path: '/socket.io',
-        });
-
+        const newSocket = io('/match', { path: '/socket.io' });
         setSocket(newSocket);
 
         newSocket.on('connect', () => {
-            console.log('Connected to Live Match Thread');
             newSocket.emit('join_match', fixtureId);
         });
 
@@ -74,7 +69,7 @@ export default function LiveMatchThread({ fixtureId }: { fixtureId: string }) {
         e.preventDefault();
         if (!inputText.trim() || !user) return;
 
-        const content = inputText;
+        const content = inputText.trim();
         setInputText('');
 
         try {
@@ -83,37 +78,41 @@ export default function LiveMatchThread({ fixtureId }: { fixtureId: string }) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ content })
             });
-            // Do not append optimistically to avoid duplicates.
-            // We will wait for `new_message` to bounce back from the server.
-        } catch (err) {
-            console.error(err);
-            setInputText(content); // Revert on fail
+        } catch {
+            setInputText(content);
         }
     };
 
-    if (!user) return <div className="text-center p-4">Please log in to join the live thread.</div>;
+    if (!user) {
+        return (
+            <div className="text-center p-6 bg-slate-900 border border-slate-800 rounded-lg text-slate-400 text-sm">
+                Please log in to join the live match chat.
+            </div>
+        );
+    }
 
     return (
-        <div className="flex flex-col h-[600px] max-h-[80vh] bg-white rounded-3xl shadow-xl overflow-hidden border border-emerald-100">
-            <div className="bg-emerald-800 p-4 text-white flex justify-between items-center relative overflow-hidden">
-                <div className="absolute inset-0 opacity-10 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white to-transparent"></div>
-                <div className="relative z-10">
-                    <h2 className="font-black text-xl uppercase tracking-tighter">Live Match Thread</h2>
-                    <div className="flex items-center gap-2 mt-1">
-                        <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]"></div>
-                        <p className="text-xs font-bold text-emerald-100">{messages.length} messages</p>
+        <div className="flex flex-col h-[480px] max-h-[70vh] bg-slate-900 rounded-lg shadow-sm overflow-hidden border border-slate-800">
+            <div className="bg-slate-950 px-4 py-3 text-white flex justify-between items-center border-b border-slate-800">
+                <div className="flex items-center gap-2.5">
+                    <span className="w-2 h-2 bg-emerald-500 rounded-full animate-soft-pulse" />
+                    <div>
+                        <h2 className="font-semibold text-sm text-white">Live Match Chat</h2>
+                        <p className="text-xs text-slate-400">{messages.length} messages</p>
                     </div>
                 </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-emerald-50/30">
+            <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-slate-950/40 custom-scrollbar">
                 {loading ? (
-                    <div className="text-center text-emerald-600 animate-pulse text-sm mt-10">Loading chat history...</div>
+                    <div className="space-y-3 py-4">
+                        <div className="h-10 w-2/3 bg-slate-800 rounded-md animate-pulse" />
+                        <div className="h-10 w-1/2 bg-slate-800 rounded-md animate-pulse ml-auto" />
+                    </div>
                 ) : messages.length === 0 ? (
-                    <div className="text-center text-gray-500 text-sm mt-12 flex flex-col items-center justify-center opacity-70">
-                        <div className="text-5xl mb-3 animate-pulse">📢</div>
-                        <p className="font-bold text-emerald-800 text-lg">The stands are quiet...</p>
-                        <p className="text-emerald-600">Give a shout to start the chant!</p>
+                    <div className="text-center text-slate-400 text-sm py-12">
+                        <p className="font-medium text-slate-300">No messages yet</p>
+                        <p className="text-xs text-slate-500 mt-1">Be the first to share a reaction for this match.</p>
                     </div>
                 ) : (
                     messages.map((msg, index) => {
@@ -122,23 +121,21 @@ export default function LiveMatchThread({ fixtureId }: { fixtureId: string }) {
                         if (index > 0 && messages[index - 1]) {
                             const prevTime = new Date(messages[index - 1].createdAt).getTime();
                             const currTime = new Date(msg.createdAt).getTime();
-                            if (currTime - prevTime > 1000 * 60 * 5) { // 5 mins
-                                showTime = true;
-                            }
+                            if (currTime - prevTime > 1000 * 60 * 5) showTime = true;
                         }
 
                         return (
                             <div key={msg.id} className="flex flex-col">
                                 {showTime && (
-                                    <span className="text-[10px] text-center text-gray-400 font-bold mb-2">
+                                    <span className="text-[11px] text-center text-slate-500 mb-2">
                                         {formatDistanceToNow(new Date(msg.createdAt), { addSuffix: true })}
                                     </span>
                                 )}
-                                <div className={`flex gap-3 max-w-[85%] ${isMe ? 'self-end flex-row-reverse' : 'self-start'}`}>
+                                <div className={`flex gap-2 max-w-[85%] ${isMe ? 'self-end flex-row-reverse' : 'self-start'}`}>
                                     {!isMe && (
-                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold shrink-0 text-sm shadow-sm">
+                                        <div className="w-7 h-7 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-emerald-400 font-bold shrink-0 text-xs">
                                             {msg.user.avatar ? (
-                                                <img src={msg.user.avatar} alt="Avatar" className="w-full h-full rounded-full object-cover" />
+                                                <img src={msg.user.avatar} alt={msg.user.name} className="w-full h-full rounded-full object-cover" />
                                             ) : (
                                                 msg.user.name.charAt(0).toUpperCase()
                                             )}
@@ -146,12 +143,15 @@ export default function LiveMatchThread({ fixtureId }: { fixtureId: string }) {
                                     )}
 
                                     <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                                        {!isMe && <span className="text-xs text-gray-500 font-bold ml-1 mb-1">{msg.user.name}</span>}
-                                        <div className={`px-4 py-2.5 rounded-2xl shadow-sm ${isMe
-                                            ? 'bg-emerald-600 text-white rounded-tr-sm'
-                                            : 'bg-white text-emerald-950 border border-emerald-100 rounded-tl-sm'
-                                            }`}>
-                                            <p className="text-sm break-words">{msg.content}</p>
+                                        {!isMe && <span className="text-[11px] text-slate-400 mb-0.5">{msg.user.name}</span>}
+                                        <div
+                                            className={`px-3.5 py-2 rounded-lg text-sm whitespace-pre-line break-words ${
+                                                isMe
+                                                    ? 'bg-emerald-600 text-white'
+                                                    : 'bg-slate-800 text-slate-200'
+                                            }`}
+                                        >
+                                            {msg.content}
                                         </div>
                                     </div>
                                 </div>
@@ -162,22 +162,23 @@ export default function LiveMatchThread({ fixtureId }: { fixtureId: string }) {
                 <div ref={messagesEndRef} />
             </div>
 
-            <div className="p-4 bg-white border-t border-emerald-100">
+            <div className="p-3 bg-slate-950 border-t border-slate-800">
                 <form onSubmit={sendMessage} className="flex gap-2">
                     <input
                         type="text"
                         value={inputText}
                         onChange={(e) => setInputText(e.target.value)}
-                        placeholder="Shout your reaction..."
-                        className="flex-1 bg-emerald-50 border-none rounded-full px-5 py-3 text-sm focus:ring-2 focus:ring-emerald-500/50 focus:bg-white transition-colors"
+                        placeholder="Write a message..."
+                        className="flex-1 input-dark text-sm py-2"
                         maxLength={300}
                     />
                     <button
                         type="submit"
                         disabled={!inputText.trim()}
-                        className="w-12 h-12 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center transition-transform hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
+                        aria-label="Send message"
+                        className="w-10 h-10 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer shrink-0"
                     >
-                        <PaperAirplaneIcon className="w-5 h-5 -ml-0.5" />
+                        <PaperAirplaneIcon className="w-4 h-4" />
                     </button>
                 </form>
             </div>

@@ -1,0 +1,69 @@
+- generic [active] [ref=f5e1]:
+  - main [ref=f5e3]:
+    - generic [ref=f5e4]:
+      - generic [ref=f5e6]:
+        - button "Back to Dashboard" [ref=f5e7] [cursor=pointer]
+        - link "Difficulty Hub" [ref=f5e11] [cursor=pointer]:
+          - /url: /minigames/quiz-hub
+      - generic [ref=f5e15]:
+        - generic [ref=f5e16]:
+          - generic [ref=f5e17]: Tactical Training Arena
+          - heading "Football Tactics Arena" [level=1] [ref=f5e21]
+          - paragraph [ref=f5e22]: Test your football intelligence with 5 tactical daily game modes. Earn XP, increase your win streak, and command the global leaderboard.
+        - generic [ref=f5e23]:
+          - link "Daily Star +100 XP Player Reconnaissance Who Are Ya? Identify the mystery footballer through progressive visual clues, nationality, and club history. You have 8 attempts. Deploy Now" [ref=f5e25] [cursor=pointer]:
+            - /url: /minigames/who-are-ya
+            - generic [ref=f5e26]:
+              - generic [ref=f5e31]:
+                - generic [ref=f5e32]: Daily Star
+                - generic [ref=f5e33]: +100 XP
+              - generic [ref=f5e34]:
+                - generic [ref=f5e35]: Player Reconnaissance
+                - heading "Who Are Ya?" [level=3] [ref=f5e36]
+                - paragraph [ref=f5e37]: Identify the mystery footballer through progressive visual clues, nationality, and club history. You have 8 attempts.
+            - generic [ref=f5e38]: Deploy Now
+          - link "9 Cells +150 XP 3×3 Intersection Tactics Immaculate Grid Fill each intersection with a footballer who played for both clubs or matches club and country criteria. Deploy Now" [ref=f5e44] [cursor=pointer]:
+            - /url: /minigames/tictactoe
+            - generic [ref=f5e45]:
+              - generic [ref=f5e50]:
+                - generic [ref=f5e51]: 9 Cells
+                - generic [ref=f5e52]: +150 XP
+              - generic [ref=f5e53]:
+                - generic [ref=f5e54]: 3×3 Intersection Tactics
+                - heading "Immaculate Grid" [level=3] [ref=f5e55]
+                - paragraph [ref=f5e56]: Fill each intersection with a footballer who played for both clubs or matches club and country criteria.
+            - generic [ref=f5e57]: Deploy Now
+          - link "UCL Special +120 XP Historic Match Reconstruction Missing XI Rebuild legendary UEFA Champions League winning starting lineups. Fill in the missing starters. Deploy Now" [ref=f5e63] [cursor=pointer]:
+            - /url: /minigames/missing-xi
+            - generic [ref=f5e64]:
+              - generic [ref=f5e69]:
+                - generic [ref=f5e70]: UCL Special
+                - generic [ref=f5e71]: +120 XP
+              - generic [ref=f5e72]:
+                - generic [ref=f5e73]: Historic Match Reconstruction
+                - heading "Missing XI" [level=3] [ref=f5e74]
+                - paragraph [ref=f5e75]: Rebuild legendary UEFA Champions League winning starting lineups. Fill in the missing starters.
+            - generic [ref=f5e76]: Deploy Now
+          - link "Trivia IQ +80 XP Tactical Clue Quiz Who Am I? Unravel player identities from career milestones, trophy cabinets, and transfer timeline hints. Deploy Now" [ref=f5e82] [cursor=pointer]:
+            - /url: /minigames/who-am-i
+            - generic [ref=f5e83]:
+              - generic [ref=f5e90]:
+                - generic [ref=f5e91]: Trivia IQ
+                - generic [ref=f5e92]: +80 XP
+              - generic [ref=f5e93]:
+                - generic [ref=f5e94]: Tactical Clue Quiz
+                - heading "Who Am I?" [level=3] [ref=f5e95]
+                - paragraph [ref=f5e96]: Unravel player identities from career milestones, trophy cabinets, and transfer timeline hints.
+            - generic [ref=f5e97]: Deploy Now
+          - link "Vision Recon +75 XP Visual Identification Guess The Player Spot football superstars from heavy gaussian blur filters. Clearer images cost tactical XP. Deploy Now" [ref=f5e103] [cursor=pointer]:
+            - /url: /minigames/guess-the-player
+            - generic [ref=f5e104]:
+              - generic [ref=f5e110]:
+                - generic [ref=f5e111]: Vision Recon
+                - generic [ref=f5e112]: +75 XP
+              - generic [ref=f5e113]:
+                - generic [ref=f5e114]: Visual Identification
+                - heading "Guess The Player" [level=3] [ref=f5e115]
+                - paragraph [ref=f5e116]: Spot football superstars from heavy gaussian blur filters. Clearer images cost tactical XP.
+            - generic [ref=f5e117]: Deploy Now
+  - alert [ref=f5e122]

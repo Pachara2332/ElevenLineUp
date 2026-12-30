@@ -21,68 +21,71 @@ export default function RegisterForm() {
   };
 
   return (
-    <div className="glass-panel-dark max-w-md w-full mx-auto p-10 md:p-12 rounded-xl shadow-2xl relative z-10 animate-in fade-in duration-700">
-      <div className="text-center mb-10">
-        <h2 className="text-4xl font-black text-white mb-2 tracking-tighter uppercase whitespace-nowrap">
+    <div className="glass-panel-dark max-w-sm w-full mx-auto p-6 sm:p-8 rounded-lg relative z-10 animate-in fade-in duration-500">
+      <div className="text-center mb-6 sm:mb-8">
+        <h2 className="text-2xl font-bold text-white mb-1 tracking-tight">
           {t.auth.create_account_title}
         </h2>
-        <p className="text-white/40 text-sm font-medium">
+        <p className="text-white/40 text-sm">
           {t.auth.create_account_subtitle}
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         {/* Name Field */}
-        <div className="flex flex-col gap-2">
-          <label className="label-dark px-1 !mb-0">{t.auth.name}</label>
+        <div className="flex flex-col gap-1.5">
+          <label className="label-dark px-0.5 !mb-0">{t.auth.name}</label>
           <div className="relative group">
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full input-dark pl-4"
+              className="w-full input-dark"
               placeholder="Pep Guardiola"
               required
               disabled={isLoading}
+              autoComplete="name"
             />
           </div>
         </div>
 
         {/* Email Field */}
-        <div className="flex flex-col gap-2">
-          <label className="label-dark px-1 !mb-0">{t.auth.email}</label>
+        <div className="flex flex-col gap-1.5">
+          <label className="label-dark px-0.5 !mb-0">{t.auth.email}</label>
           <div className="relative group">
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full input-dark pl-4"
+              className="w-full input-dark"
               placeholder="manager@example.com"
               required
               disabled={isLoading}
+              autoComplete="email"
             />
           </div>
         </div>
 
         {/* Password Field */}
-        <div className="flex flex-col gap-2">
-          <label className="label-dark px-1 !mb-0">{t.auth.password}</label>
+        <div className="flex flex-col gap-1.5">
+          <label className="label-dark px-0.5 !mb-0">{t.auth.password}</label>
           <div className="relative group">
             <input
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full input-dark pl-4 pr-12"
+              className="w-full input-dark pr-11"
               placeholder="••••••••"
               required
               minLength={6}
               disabled={isLoading}
+              autoComplete="new-password"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/80 transition-colors"
-              tabIndex={-1}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-white/40 hover:text-white/80 transition-colors"
+              aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? (
                 <EyeSlashIcon className="w-4 h-4" />
@@ -94,9 +97,9 @@ export default function RegisterForm() {
         </div>
 
         {error && (
-          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center gap-3 animate-shake">
-            <span className="text-red-500 text-lg flex-shrink-0">⚠</span>
-            <span className="text-red-200 font-semibold text-xs">
+          <div className="p-3 rounded-md bg-red-500/10 border border-red-500/20 flex items-center gap-3">
+            <span className="text-red-400 text-sm flex-shrink-0">⚠</span>
+            <span className="text-red-300 text-sm">
               {error instanceof Error ? error.message : "Registration failed"}
             </span>
           </div>
@@ -107,11 +110,11 @@ export default function RegisterForm() {
           <button
             type="submit"
             disabled={isLoading}
-            className="relative flex w-full items-center justify-center bg-[#10b981] hover:bg-[#059669] text-white py-4 px-8 rounded-xl text-sm font-bold uppercase tracking-[0.2em] shadow-[0_4px_20px_rgba(16,185,129,0.2)] hover:shadow-[0_6px_25px_rgba(16,185,129,0.4)] transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed hover:-translate-y-1 disabled:hover:translate-y-0"
+            className="btn-primary-green w-full"
           >
             {isLoading ? (
-              <span className="flex items-center gap-3">
-                <ArrowPathIcon className="animate-spin h-5 w-5 text-white" />
+              <span className="flex items-center gap-2">
+                <ArrowPathIcon className="animate-spin h-4 w-4 text-white" />
                 {t.auth.registering}
               </span>
             ) : (
@@ -121,12 +124,12 @@ export default function RegisterForm() {
         </div>
       </form>
 
-      <div className="mt-10 pt-8 border-t border-white/5 text-center">
-        <p className="text-white/40 text-xs font-medium">
+      <div className="mt-6 pt-5 border-t border-white/8 text-center">
+        <p className="text-white/40 text-xs sm:text-sm">
           {t.auth.already_have_account}{" "}
           <Link
             href="/login"
-            className="text-[#10b981] font-bold hover:text-white transition-colors ml-1"
+            className="text-[#10b981] font-semibold hover:text-white transition-colors ml-1"
           >
             {t.auth.sign_in_here}
           </Link>

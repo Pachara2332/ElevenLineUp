@@ -1,0 +1,31 @@
+- generic [active] [ref=f8e1]:
+  - main [ref=f8e2]:
+    - generic:
+      - link "Home" [ref=f8e3] [cursor=pointer]:
+        - /url: /
+      - button "Toggle language between Thai and English" [ref=f8e9] [cursor=pointer]:
+        - generic:
+          - generic: TH
+          - generic: EN
+    - generic [ref=f8e12]:
+      - generic [ref=f8e13]:
+        - heading "Welcome Back" [level=1] [ref=f8e14]
+        - paragraph [ref=f8e15]: Sign in to manage your dream team
+      - generic [ref=f8e16]:
+        - generic [ref=f8e17]:
+          - generic [ref=f8e18]: Email
+          - textbox "name@example.com" [ref=f8e20]
+        - generic [ref=f8e21]:
+          - generic [ref=f8e22]: Password
+          - generic [ref=f8e23]:
+            - textbox "••••••••" [ref=f8e24]
+            - button "Show password" [ref=f8e25]
+          - link "Forgot Password?" [ref=f8e30] [cursor=pointer]:
+            - /url: /auth/forgot-password
+        - button "Sign In" [ref=f8e32]
+      - paragraph [ref=f8e34]:
+        - text: Don't have an account?
+        - link "Register Here" [ref=f8e35] [cursor=pointer]:
+          - /url: /register
+  - button "Open Next.js Dev Tools" [ref=f8e41] [cursor=pointer]
+  - alert [ref=f8e45]

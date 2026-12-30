@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { BellIcon } from '@heroicons/react/24/solid';
+import { BellIcon } from '@heroicons/react/24/outline';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { io } from 'socket.io-client';
@@ -48,21 +48,6 @@ const getNotificationCopy = (notification: Notification) => {
     }
 };
 
-const getNotificationTitle = (notification: Notification) => {
-    switch (notification.type) {
-        case 'LIKE':
-            return 'New like';
-        case 'COMMENT':
-            return 'New comment';
-        case 'FOLLOW':
-            return 'New follower';
-        case 'POLL_VOTE':
-            return 'Poll activity';
-        default:
-            return 'Community update';
-    }
-};
-
 export default function NotificationDropdown() {
     const { user } = useAuth();
     const router = useRouter();
@@ -70,7 +55,6 @@ export default function NotificationDropdown() {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const queryClient = useQueryClient();
 
-    // Fetch notifications
     const { data: notifications = [] } = useQuery({
         queryKey: ['notifications'],
         queryFn: async () => {
@@ -82,19 +66,16 @@ export default function NotificationDropdown() {
         enabled: Boolean(user),
     });
 
-    // Socket.IO Connection
     useEffect(() => {
         if (!user) return;
 
         const socket = io();
 
         socket.on('connect', () => {
-            console.log('Connected to socket server');
             socket.emit('join', `user-${user.userId}`);
         });
 
         socket.on('notification', (newNotification: Notification) => {
-            console.log('Received notification:', newNotification);
             queryClient.setQueryData<Notification[]>(['notifications'], (current = []) => [
                 newNotification,
                 ...current.filter((notification) => notification.id !== newNotification.id),
@@ -106,15 +87,20 @@ export default function NotificationDropdown() {
         };
     }, [user, queryClient]);
 
-    // ... rest of component
-
-
     const unreadCount = notifications.filter((n: Notification) => !n.isRead).length;
 
-    // Mark as read mutation
     const readMutation = useMutation({
         mutationFn: async (id: string) => {
             await fetch(`/api/notifications/${id}/read`, { method: 'PATCH' });
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        }
+    });
+
+    const markAllReadMutation = useMutation({
+        mutationFn: async () => {
+            await fetch('/api/notifications?action=markAllRead', { method: 'PUT' });
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['notifications'] });
@@ -129,10 +115,11 @@ export default function NotificationDropdown() {
         const postId = notification.post?.id || notification.entityId;
         if (postId && (notification.type === 'LIKE' || notification.type === 'COMMENT')) {
             router.push(`/community#post-${postId}`);
+        } else if (notification.type === 'FOLLOW' && notification.actor.username) {
+            router.push(`/u/${notification.actor.username}`);
         }
     };
 
-    // Close on click outside
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -146,48 +133,51 @@ export default function NotificationDropdown() {
     return (
         <div className="relative" ref={dropdownRef}>
             <button
+                type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="relative p-2 rounded-full text-emerald-800 hover:bg-emerald-100/50 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+                className="relative w-9 h-9 rounded-md text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
             >
-                <BellIcon className="w-6 h-6" />
+                <BellIcon className="w-5 h-5" />
                 {unreadCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 inline-flex items-center justify-center rounded-full bg-red-500 text-[10px] font-black text-white border-2 border-white shadow-sm">
+                    <span className="absolute -top-1 -right-1 w-4 h-4 inline-flex items-center justify-center shrink-0 rounded-full bg-emerald-600 text-[10px] font-bold text-white">
                         {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                 )}
             </button>
 
             {isOpen && (
-                <div className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-2rem))] md:w-96 bg-white rounded-2xl shadow-2xl shadow-emerald-950/10 border border-emerald-100 overflow-hidden z-50">
-                    <div className="p-4 border-b border-emerald-100 flex justify-between items-center bg-emerald-50/70">
-                        <div>
-                            <h3 className="font-black text-emerald-950">Notifications</h3>
-                            <p className="text-xs font-medium text-emerald-800/60">Likes, comments, and community activity</p>
-                        </div>
+                <div className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-2rem))] md:w-96 bg-slate-900 rounded-xl shadow-md border border-slate-800 overflow-hidden z-50">
+                    <div className="px-4 py-3 border-b border-slate-800 flex justify-between items-center">
+                        <h3 className="text-sm font-bold text-white">Notifications</h3>
                         {unreadCount > 0 && (
-                            <span className="text-xs font-bold text-white bg-emerald-500 px-2 py-0.5 rounded-full">
-                                {unreadCount} new
-                            </span>
+                            <button
+                                type="button"
+                                onClick={() => markAllReadMutation.mutate()}
+                                className="text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
+                            >
+                                Mark all read
+                            </button>
                         )}
                     </div>
 
-                    <div className="max-h-[400px] overflow-y-auto">
+                    <div className="max-h-96 overflow-y-auto divide-y divide-slate-800">
                         {notifications.length === 0 ? (
-                            <div className="p-8 text-center text-gray-400 text-sm">
-                                <BellIcon className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                                No notifications yet
+                            <div className="p-8 text-center text-slate-400 text-sm">
+                                No notifications yet.
                             </div>
                         ) : (
                             notifications.map((notification: Notification) => (
                                 <button
+                                    type="button"
                                     key={notification.id}
                                     onClick={() => handleRead(notification)}
-                                    className={`w-full text-left p-4 flex gap-3 hover:bg-emerald-50/70 transition-colors border-b border-emerald-50 last:border-0 ${!notification.isRead ? 'bg-emerald-50/50' : ''
-                                        }`}
+                                    className={`w-full text-left p-3.5 flex gap-3 hover:bg-slate-800/60 transition-colors cursor-pointer ${
+                                        !notification.isRead ? 'bg-emerald-500/5' : ''
+                                    }`}
                                 >
                                     <div className="shrink-0">
-                                        <div className="w-10 h-10 rounded-full overflow-hidden border border-emerald-100 bg-emerald-100">
+                                        <div className="w-9 h-9 rounded-full overflow-hidden border border-slate-700 bg-slate-800">
                                             {notification.actor.avatar ? (
                                                 <img
                                                     src={notification.actor.avatar}
@@ -195,26 +185,23 @@ export default function NotificationDropdown() {
                                                     className="w-full h-full object-cover"
                                                 />
                                             ) : (
-                                                <div className="w-full h-full bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold text-sm">
-                                                    {notification.actor.name.charAt(0)}
+                                                <div className="w-full h-full flex items-center justify-center text-emerald-400 font-bold text-xs">
+                                                    {notification.actor.name.charAt(0).toUpperCase()}
                                                 </div>
                                             )}
                                         </div>
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-[11px] font-black uppercase tracking-wide text-emerald-600">
-                                            {getNotificationTitle(notification)}
-                                        </p>
-                                        <p className="text-sm text-gray-800 break-words leading-snug">
-                                            <span className="font-bold text-emerald-950">{notification.actor.name}</span>{' '}
+                                        <p className="text-sm text-slate-200 break-words leading-snug">
+                                            <span className="font-semibold text-white">{notification.actor.name}</span>{' '}
                                             {getNotificationCopy(notification)}
                                         </p>
                                         {notification.post?.content && (
-                                            <p className="mt-1 truncate rounded-lg bg-white px-2 py-1 text-xs font-medium text-slate-500 ring-1 ring-emerald-100">
+                                            <p className="mt-1 truncate rounded bg-slate-950/70 px-2 py-1 text-xs text-slate-400">
                                                 &quot;{notification.post.content}&quot;
                                             </p>
                                         )}
-                                        <p className="text-xs text-gray-400 mt-1 font-medium">
+                                        <p className="text-xs text-slate-500 mt-1">
                                             {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
                                         </p>
                                     </div>

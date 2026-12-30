@@ -1,0 +1,63 @@
+- generic [active] [ref=f10e1]:
+  - main [ref=f10e3]:
+    - generic [ref=f10e4]:
+      - generic [ref=f10e6]:
+        - button "All Games" [ref=f10e7] [cursor=pointer]
+        - generic [ref=f10e11]: QUIZ HUB
+      - generic [ref=f10e12]:
+        - generic [ref=f10e13]:
+          - generic [ref=f10e14]: Skill Tier Selection
+          - heading "Football Knowledge Arena" [level=1] [ref=f10e17]
+          - paragraph [ref=f10e18]: Choose your game type and operational difficulty. Higher difficulties yield higher XP multipliers.
+        - generic [ref=f10e19]:
+          - generic [ref=f10e20]:
+            - generic [ref=f10e21]:
+              - generic [ref=f10e22]: Progressive Clue Quiz
+              - heading "Who Am I?" [level=2] [ref=f10e23]
+              - paragraph [ref=f10e24]: Deduce the mystery player from their trophy cabinet, former clubs, and historic milestones.
+            - heading "Select Difficulty:" [level=3] [ref=f10e25]
+            - generic [ref=f10e28]:
+              - button "☕ +20 XP Casual Fun & relaxed. Take your time, use unlimited hints. Good for tactical warmups." [ref=f10e29] [cursor=pointer]:
+                - generic [ref=f10e30]:
+                  - generic [ref=f10e31]: ☕
+                  - generic [ref=f10e32]: +20 XP
+                - heading "Casual" [level=4] [ref=f10e33]
+                - paragraph [ref=f10e34]: Fun & relaxed. Take your time, use unlimited hints. Good for tactical warmups.
+              - button "⚔️ +35 XP Competitive Ranked Race against the clock. Fewer hints allowed. Impacts Weekly Leaderboard." [ref=f10e35] [cursor=pointer]:
+                - generic [ref=f10e36]:
+                  - generic [ref=f10e37]: ⚔️
+                  - generic [ref=f10e38]: +35 XP
+                - heading "Competitive Ranked" [level=4] [ref=f10e39]
+                - paragraph [ref=f10e40]: Race against the clock. Fewer hints allowed. Impacts Weekly Leaderboard.
+              - button "🔥 +60 XP Hardcore For scholars only. Obscure legends, no hints, strict timer. 1-Strike and you are out." [ref=f10e41] [cursor=pointer]:
+                - generic [ref=f10e42]:
+                  - generic [ref=f10e43]: 🔥
+                  - generic [ref=f10e44]: +60 XP
+                - heading "Hardcore" [level=4] [ref=f10e45]
+                - paragraph [ref=f10e46]: For scholars only. Obscure legends, no hints, strict timer. 1-Strike and you are out.
+          - generic [ref=f10e47]:
+            - generic [ref=f10e48]:
+              - generic [ref=f10e49]: Visual Silhouette Challenge
+              - heading "Guess The Player" [level=2] [ref=f10e50]
+              - paragraph [ref=f10e51]: Recognize world footballers under heavy gaussian blur and pixelated camera lenses.
+            - heading "Select Difficulty:" [level=3] [ref=f10e52]
+            - generic [ref=f10e55]:
+              - button "☕ +20 XP Casual Fun & relaxed. Take your time, use unlimited hints. Good for tactical warmups." [ref=f10e56] [cursor=pointer]:
+                - generic [ref=f10e57]:
+                  - generic [ref=f10e58]: ☕
+                  - generic [ref=f10e59]: +20 XP
+                - heading "Casual" [level=4] [ref=f10e60]
+                - paragraph [ref=f10e61]: Fun & relaxed. Take your time, use unlimited hints. Good for tactical warmups.
+              - button "⚔️ +35 XP Competitive Ranked Race against the clock. Fewer hints allowed. Impacts Weekly Leaderboard." [ref=f10e62] [cursor=pointer]:
+                - generic [ref=f10e63]:
+                  - generic [ref=f10e64]: ⚔️
+                  - generic [ref=f10e65]: +35 XP
+                - heading "Competitive Ranked" [level=4] [ref=f10e66]
+                - paragraph [ref=f10e67]: Race against the clock. Fewer hints allowed. Impacts Weekly Leaderboard.
+              - button "🔥 +60 XP Hardcore For scholars only. Obscure legends, no hints, strict timer. 1-Strike and you are out." [ref=f10e68] [cursor=pointer]:
+                - generic [ref=f10e69]:
+                  - generic [ref=f10e70]: 🔥
+                  - generic [ref=f10e71]: +60 XP
+                - heading "Hardcore" [level=4] [ref=f10e72]
+                - paragraph [ref=f10e73]: For scholars only. Obscure legends, no hints, strict timer. 1-Strike and you are out.
+  - alert [ref=f10e74]

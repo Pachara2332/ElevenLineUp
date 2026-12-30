@@ -1,0 +1,7 @@
+- generic [active] [ref=f3e1]:
+  - main [ref=f3e2]:
+    - generic [ref=f3e3]:
+      - link "Dashboard" [ref=f3e4] [cursor=pointer]:
+        - /url: /dashboard
+      - generic [ref=f3e8]: ELEVEN LINEUP
+  - alert [ref=f3e46]

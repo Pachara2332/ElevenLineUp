@@ -1,18 +1,17 @@
+"use client";
+
 import { useState, useEffect } from "react";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import {
   XMarkIcon,
   ArrowTopRightOnSquareIcon,
   ChartBarIcon,
   Cog6ToothIcon,
   UserIcon,
-  QueueListIcon,
-  DocumentTextIcon,
-  FireIcon,
   EyeIcon,
   EyeSlashIcon,
   CheckIcon,
 } from "@heroicons/react/24/outline";
-import { TrophyIcon } from "@heroicons/react/24/solid";
 import Cropper from "react-easy-crop";
 import getCroppedImg from "@/lib/cropImage";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -54,17 +53,20 @@ interface UserStats {
 
 export default function ProfileDrawer({ open, onClose, user }: Props) {
   const { t } = useLanguage();
+  const { logout } = useAuth();
   const [name, setName] = useState(user?.name || "");
   const [password, setPassword] = useState("");
-  const [activeTab, setActiveTab] = useState<"profile" | "stats" | "settings">(
-    "profile",
-  );
-  const [savedNotification, setSavedNotification] = useState(false);
+  const [activeTab, setActiveTab] = useState<"profile" | "stats" | "settings">("profile");
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [avatar, setAvatar] = useState(user?.avatar || "");
   const [uploading, setUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+
+  // Preferences persisted in localStorage
+  const [emailNotifications, setEmailNotifications] = useState(false);
+  const [publicProfile, setPublicProfile] = useState(true);
 
   // Cropper states
   const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -73,84 +75,108 @@ export default function ProfileDrawer({ open, onClose, user }: Props) {
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
   const [showCropper, setShowCropper] = useState(false);
 
-  // State สำหรับข้อมูลสถิติที่ดึงจาก API
   const [stats, setStats] = useState<UserStats | null>(null);
   const [loadingStats, setLoadingStats] = useState(false);
 
-  // อัพเดท avatar เมื่อ user prop เปลี่ยน
   useEffect(() => {
     setAvatar(user?.avatar || "");
     setName(user?.name || "");
     setUploadSuccess(false);
   }, [user]);
 
-  // ดึงข้อมูลสถิติเมื่อเปิด drawer
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const raw = localStorage.getItem("user_preferences");
+        if (raw) {
+          const prefs = JSON.parse(raw);
+          setEmailNotifications(Boolean(prefs.emailNotifications));
+          setPublicProfile(prefs.publicProfile !== false);
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
+
   useEffect(() => {
     if (open) {
+      setFeedback(null);
       fetchUserStats();
     }
   }, [open]);
+
+  const showMessage = (type: "success" | "error", text: string) => {
+    setFeedback({ type, text });
+    setTimeout(() => {
+      setFeedback((prev) => (prev?.text === text ? null : prev));
+    }, 3500);
+  };
+
+  const updatePreference = (key: "emailNotifications" | "publicProfile", value: boolean) => {
+    const next = {
+      emailNotifications: key === "emailNotifications" ? value : emailNotifications,
+      publicProfile: key === "publicProfile" ? value : publicProfile,
+    };
+    setEmailNotifications(next.emailNotifications);
+    setPublicProfile(next.publicProfile);
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("user_preferences", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+    }
+  };
 
   const fetchUserStats = async () => {
     try {
       setLoadingStats(true);
       const res = await fetch("/api/user/stats");
-
-      if (!res.ok) {
-        throw new Error("Failed to fetch stats");
-      }
-
+      if (!res.ok) throw new Error("Failed to fetch stats");
       const data = await res.json();
       setStats(data.data);
-    } catch (error) {
-      console.error("Failed to load user stats:", error);
+    } catch {
+      // handled silently
     } finally {
       setLoadingStats(false);
     }
   };
 
   const saveProfile = async () => {
-    try {
-      console.log("Saving profile with avatar:", avatar);
+    if (!name.trim()) {
+      showMessage("error", "Display name cannot be empty.");
+      return;
+    }
 
+    try {
       const res = await fetch("/api/auth/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          avatar,
-        }),
+        body: JSON.stringify({ name: name.trim(), avatar }),
       });
 
       if (!res.ok) {
         const error = await res.json();
-        throw new Error(error.error || "Failed to save");
+        throw new Error(error.error || "Failed to save profile");
       }
 
-      const result = await res.json();
-      console.log("Profile saved:", result);
-
-      setSavedNotification(true);
       setUploadSuccess(false);
-
-      setTimeout(() => setSavedNotification(false), 2000);
-
-      // รีเฟรชข้อมูลสถิติ
+      setIsEditing(false);
+      showMessage("success", t.dashboard.profile.saved_success);
       fetchUserStats();
 
-      // รีเฟรชหน้าเพื่อให้ข้อมูลอัพเดท
       setTimeout(() => {
         window.location.reload();
-      }, 1000);
-    } catch (error) {
-      console.error("Save error:", error);
-      alert("Failed to save profile");
+      }, 900);
+    } catch (error: any) {
+      showMessage("error", error.message || "Failed to save profile.");
     }
   };
 
   const changePassword = async () => {
     if (!password || password.length < 6) {
-      alert("Password must be at least 6 characters");
+      showMessage("error", "Password must be at least 6 characters.");
       return;
     }
 
@@ -162,14 +188,14 @@ export default function ProfileDrawer({ open, onClose, user }: Props) {
       });
 
       if (!res.ok) {
-        throw new Error("Failed to change password");
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to change password");
       }
 
       setPassword("");
-      alert("Password changed successfully!");
-    } catch (error) {
-      console.error("Password change error:", error);
-      alert("Failed to change password");
+      showMessage("success", "Password updated successfully.");
+    } catch (error: any) {
+      showMessage("error", error.message || "Failed to change password.");
     }
   };
 
@@ -177,26 +203,23 @@ export default function ProfileDrawer({ open, onClose, user }: Props) {
     if (e.target.files && e.target.files.length > 0) {
       const file = e.target.files[0];
       if (file.size > 5 * 1024 * 1024) {
-        alert("File size must be less than 5MB");
+        showMessage("error", "File size must be less than 5MB.");
         return;
       }
       if (!file.type.startsWith("image/")) {
-        alert("Please select an image file");
+        showMessage("error", "Please select an image file.");
         return;
       }
       const reader = new FileReader();
-      reader.addEventListener("load", () =>
-        setImageSrc(reader.result?.toString() || null),
-      );
+      reader.addEventListener("load", () => setImageSrc(reader.result?.toString() || null));
       reader.readAsDataURL(file);
       setShowCropper(true);
     }
-    // reset input value so user can select same file again if needed
     e.target.value = "";
   };
 
-  const onCropComplete = (croppedArea: any, croppedAreaPixels: any) => {
-    setCroppedAreaPixels(croppedAreaPixels);
+  const onCropComplete = (_croppedArea: any, croppedAreaPixelsVal: any) => {
+    setCroppedAreaPixels(croppedAreaPixelsVal);
   };
 
   const handleCropUpload = async () => {
@@ -204,12 +227,10 @@ export default function ProfileDrawer({ open, onClose, user }: Props) {
     try {
       setUploading(true);
       const croppedImage = await getCroppedImg(imageSrc, croppedAreaPixels, 0);
-      if (!croppedImage) throw new Error("Failed to crop");
+      if (!croppedImage) throw new Error("Failed to crop image");
 
       const formData = new FormData();
       formData.append("file", croppedImage, "avatar.jpg");
-
-      console.log("Uploading cropped file");
 
       const res = await fetch("/api/auth/avatar", {
         method: "POST",
@@ -222,21 +243,18 @@ export default function ProfileDrawer({ open, onClose, user }: Props) {
       }
 
       const data = await res.json();
-      console.log("Upload response:", data);
-
       setAvatar(data.url);
       setUploadSuccess(true);
       setShowCropper(false);
       setImageSrc(null);
+      showMessage("success", "Avatar uploaded. Click Save Changes to apply.");
     } catch (error: any) {
-      console.error("Upload error:", error);
-      alert(error.message || "Failed to upload image");
+      showMessage("error", error.message || "Failed to upload image.");
     } finally {
       setUploading(false);
     }
   };
 
-  // ใช้ข้อมูลจาก stats ถ้ามี ไม่งั้นใช้ค่าเริ่มต้นจาก props
   const displayStats = {
     lineupsCount: stats?.lineupsCount ?? user.lineupsCount ?? 0,
     postsCount: stats?.postsCount ?? user.postsCount ?? 0,
@@ -246,12 +264,12 @@ export default function ProfileDrawer({ open, onClose, user }: Props) {
   return (
     <>
       {showCropper && imageSrc && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 px-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md animate-in fade-in zoom-in duration-200">
-            <h3 className="text-xl font-bold mb-4 text-slate-800">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/85 px-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 w-full max-w-md shadow-md">
+            <h3 className="text-lg font-bold mb-4 text-white">
               {t.dashboard.profile.crop_avatar}
             </h3>
-            <div className="relative w-full h-72 bg-slate-100 mb-6 rounded-xl overflow-hidden shadow-inner">
+            <div className="relative w-full h-72 bg-slate-950 mb-5 rounded-lg overflow-hidden border border-slate-800">
               <Cropper
                 image={imageSrc}
                 crop={crop}
@@ -264,34 +282,37 @@ export default function ProfileDrawer({ open, onClose, user }: Props) {
                 onZoomChange={setZoom}
               />
             </div>
-            {/* Zoom Slider */}
-            <div className="mb-6 px-2 flex items-center gap-3">
-              <span className="text-xs font-bold text-slate-400">Zoom</span>
+
+            <div className="mb-5 flex items-center gap-3">
+              <span className="text-xs font-medium text-slate-400">Zoom</span>
               <input
                 type="range"
                 value={zoom}
                 min={1}
                 max={3}
                 step={0.1}
-                aria-labelledby="Zoom"
+                aria-label="Zoom"
                 onChange={(e) => setZoom(Number(e.target.value))}
-                className="w-full select-none"
+                className="w-full accent-emerald-500"
               />
             </div>
-            <div className="flex gap-3">
+
+            <div className="flex items-center justify-end gap-2.5">
               <button
+                type="button"
                 onClick={() => {
                   setShowCropper(false);
                   setImageSrc(null);
                 }}
-                className="flex-1 py-3 font-bold text-slate-500 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
+                className="px-4 min-h-[42px] font-semibold text-xs text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
               >
                 {t.dashboard.profile.cancel}
               </button>
               <button
+                type="button"
                 onClick={handleCropUpload}
                 disabled={uploading}
-                className="flex-1 py-3 font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition shadow-md disabled:bg-slate-400"
+                className="px-4 min-h-[42px] font-semibold text-xs text-white bg-emerald-600 hover:bg-emerald-500 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {uploading ? t.dashboard.profile.saving : t.dashboard.profile.confirm}
               </button>
@@ -300,233 +321,224 @@ export default function ProfileDrawer({ open, onClose, user }: Props) {
         </div>
       )}
 
-      {savedNotification && (
-        <div className="fixed top-4 right-4 bg-emerald-600 text-white px-6 py-3 rounded-xl shadow-lg z-50 flex items-center gap-2 animate-fade-in">
-          <CheckIcon className="w-5 h-5" />
-          <span className="font-semibold">{t.dashboard.profile.saved_success}</span>
-        </div>
-      )}
-
       <div
         onClick={onClose}
-        className={`fixed inset-0 bg-black/40 transition-opacity z-40 ${open ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+        className={`fixed inset-0 bg-slate-950/70 transition-opacity z-40 ${
+          open ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
       />
 
-      <div
-        className={`fixed top-0 right-0 h-full w-[420px] bg-white border-l border-slate-200 shadow-2xl transition-transform overflow-y-auto z-50 ${open ? "translate-x-0" : "translate-x-full"}`}
+      <aside
+        className={`fixed top-0 right-0 h-full w-full max-w-[400px] bg-slate-900 border-l border-slate-800 shadow-md transition-transform overflow-y-auto z-50 ${
+          open ? "translate-x-0" : "translate-x-full"
+        }`}
       >
-        <div className="relative bg-slate-900 h-32 px-6 pt-6">
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition z-10"
-          >
-            <XMarkIcon className="w-5 h-5 text-white" />
-          </button>
-
-          <div className="absolute -bottom-12 left-6">
-            <div className="w-24 h-24 rounded-xl overflow-hidden border-4 border-white shadow-lg">
+        {/* Header */}
+        <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-12 h-12 rounded-full overflow-hidden border border-slate-700 bg-slate-800 shrink-0">
               {avatar ? (
-                <img
-                  src={avatar}
-                  alt="Avatar"
-                  className="w-full h-full object-cover"
-                />
+                <img src={avatar} alt="Avatar" className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-emerald-500 text-white text-3xl font-bold">
+                <div className="w-full h-full flex items-center justify-center bg-emerald-600 text-white text-lg font-bold">
                   {name.charAt(0).toUpperCase()}
                 </div>
               )}
             </div>
+            <div className="min-w-0">
+              <div className="font-bold text-base text-white truncate">{user.name}</div>
+              <div className="text-xs text-slate-400 truncate">{user.email}</div>
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close profile drawer"
+            className="w-9 h-9 rounded-md bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          >
+            <XMarkIcon className="w-5 h-5" />
+          </button>
         </div>
 
-        <div className="px-6 pt-16 pb-6">
-          <div className="mb-6 flex justify-between items-start">
-            <div>
-              <div className="font-bold text-2xl text-slate-900">
-                {user.name}
-              </div>
-              <div className="text-sm text-slate-500 font-medium">
-                {user.email}
-              </div>
-            </div>
-            <a
-              href={`/u/${user.username || user.userId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs font-bold leading-tight bg-emerald-50 text-emerald-600 border border-emerald-200 px-3 py-1.5 rounded-full hover:bg-emerald-100 transition flex items-center gap-1"
+        <div className="p-6 space-y-5">
+          {/* Public Profile Link */}
+          <a
+            href={`/u/${user.username || user.userId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full min-h-[40px] px-3.5 py-2 rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-emerald-400 flex items-center justify-between transition-colors"
+          >
+            <span>{t.dashboard.profile.public_profile}</span>
+            <ArrowTopRightOnSquareIcon className="w-4 h-4" />
+          </a>
+
+          {/* Feedback Banner */}
+          {feedback && (
+            <div
+              className={`px-3.5 py-2.5 rounded-md text-xs font-medium flex items-center gap-2 border ${
+                feedback.type === "success"
+                  ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
+                  : "bg-rose-500/10 text-rose-300 border-rose-500/30"
+              }`}
             >
-              {t.dashboard.profile.public_profile} <ArrowTopRightOnSquareIcon className="w-3 h-3" />
-            </a>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 mb-6">
-            <div className="bg-white rounded-xl p-4 text-center shadow-sm hover:shadow-md transition border border-gray-100 flex flex-col items-center">
-              <div className="p-2 bg-emerald-50 rounded-lg mb-2">
-                <QueueListIcon className="w-6 h-6 text-emerald-600" />
-              </div>
-              <div className="font-bold text-xl text-slate-900">
-                {loadingStats ? (
-                  <div className="h-7 w-8 mx-auto bg-slate-100 animate-pulse rounded"></div>
-                ) : (
-                  displayStats.lineupsCount
-                )}
-              </div>
-              <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                {t.dashboard.profile.lineups}
-              </div>
+              {feedback.type === "success" && <CheckIcon className="w-4 h-4 shrink-0" />}
+              <span>{feedback.text}</span>
             </div>
+          )}
 
-            <div className="bg-white rounded-xl p-4 text-center shadow-sm hover:shadow-md transition border border-gray-100 flex flex-col items-center">
-              <div className="p-2 bg-blue-50 rounded-lg mb-2">
-                <DocumentTextIcon className="w-6 h-6 text-blue-600" />
+          {/* Summary Stats */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="bg-slate-950/70 rounded-lg p-3 text-center">
+              <div className="font-bold text-lg text-white tabular-nums">
+                {loadingStats ? "—" : displayStats.lineupsCount}
               </div>
-              <div className="font-bold text-xl text-slate-900">
-                {loadingStats ? (
-                  <div className="h-7 w-8 mx-auto bg-slate-100 animate-pulse rounded"></div>
-                ) : (
-                  displayStats.postsCount
-                )}
-              </div>
-              <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                {t.dashboard.profile.posts}
-              </div>
+              <div className="text-xs text-slate-400 mt-0.5">{t.dashboard.profile.lineups}</div>
             </div>
-
-            <div className="bg-white rounded-xl p-4 text-center shadow-sm hover:shadow-md transition border border-gray-100 flex flex-col items-center">
-              <div className="p-2 bg-orange-50 rounded-lg mb-2">
-                <FireIcon className="w-6 h-6 text-orange-600" />
+            <div className="bg-slate-950/70 rounded-lg p-3 text-center">
+              <div className="font-bold text-lg text-white tabular-nums">
+                {loadingStats ? "—" : displayStats.postsCount}
               </div>
-              <div className="font-bold text-xl text-slate-900">
-                {loadingStats ? (
-                  <div className="h-7 w-8 mx-auto bg-slate-100 animate-pulse rounded"></div>
-                ) : (
-                  displayStats.streak
-                )}
+              <div className="text-xs text-slate-400 mt-0.5">{t.dashboard.profile.posts}</div>
+            </div>
+            <div className="bg-slate-950/70 rounded-lg p-3 text-center">
+              <div className="font-bold text-lg text-emerald-400 tabular-nums">
+                {loadingStats ? "—" : displayStats.streak}
               </div>
-              <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                {t.dashboard.profile.streak}
-              </div>
+              <div className="text-xs text-slate-400 mt-0.5">{t.dashboard.profile.streak}</div>
             </div>
           </div>
 
-          <div className="flex gap-2 mb-6 bg-slate-100 rounded-xl p-1">
+          {/* Tabs */}
+          <div className="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800">
             <button
+              type="button"
               onClick={() => setActiveTab("profile")}
-              className={`flex-1 py-2 rounded-lg font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 ${activeTab === "profile" ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500 hover:text-emerald-600 hover:bg-white/50"}`}
+              className={`py-2 rounded-md font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                activeTab === "profile"
+                  ? "bg-slate-800 text-emerald-400"
+                  : "text-slate-400 hover:text-white"
+              }`}
             >
-              <UserIcon className="w-4 h-4" /> {t.dashboard.profile.profile_tab}
+              <UserIcon className="w-4 h-4" />
+              <span>{t.dashboard.profile.profile_tab}</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("stats")}
-              className={`flex-1 py-2 rounded-lg font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 ${activeTab === "stats" ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500 hover:text-emerald-600 hover:bg-white/50"}`}
+              className={`py-2 rounded-md font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                activeTab === "stats"
+                  ? "bg-slate-800 text-emerald-400"
+                  : "text-slate-400 hover:text-white"
+              }`}
             >
-              <ChartBarIcon className="w-4 h-4" /> {t.dashboard.profile.stats_tab}
+              <ChartBarIcon className="w-4 h-4" />
+              <span>{t.dashboard.profile.stats_tab}</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("settings")}
-              className={`flex-1 py-2 rounded-lg font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 ${activeTab === "settings" ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500 hover:text-emerald-600 hover:bg-white/50"}`}
+              className={`py-2 rounded-md font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                activeTab === "settings"
+                  ? "bg-slate-800 text-emerald-400"
+                  : "text-slate-400 hover:text-white"
+              }`}
             >
-              <Cog6ToothIcon className="w-4 h-4" /> {t.dashboard.profile.settings_tab}
+              <Cog6ToothIcon className="w-4 h-4" />
+              <span>{t.dashboard.profile.settings_tab}</span>
             </button>
           </div>
 
+          {/* Profile Tab */}
           {activeTab === "profile" && (
-            <div className="space-y-4">
+            <div className="bg-slate-950/70 rounded-lg p-5 space-y-4">
               {!isEditing ? (
-                <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-                  <div className="flex justify-between items-center mb-4">
-                    <h3 className="font-bold text-slate-900">{t.dashboard.profile.information}</h3>
+                <>
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-semibold text-sm text-white">{t.dashboard.profile.information}</h3>
                     <button
+                      type="button"
                       onClick={() => setIsEditing(true)}
-                      className="text-xs font-bold text-emerald-600 hover:text-emerald-700 underline"
+                      className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer"
                     >
                       {t.dashboard.profile.edit_profile}
                     </button>
                   </div>
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">
+                      <span className="text-xs text-slate-400 block mb-0.5">
                         {t.dashboard.profile.display_name}
                       </span>
-                      <p className="font-semibold text-slate-700 text-lg">
-                        {user.name}
-                      </p>
+                      <p className="font-semibold text-white text-sm">{user.name}</p>
                     </div>
                     <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">
+                      <span className="text-xs text-slate-400 block mb-0.5">
                         {t.dashboard.profile.username}
                       </span>
-                      <p className="font-semibold text-slate-700 italic">
-                        @{user.username || "n/a"}
-                      </p>
+                      <p className="font-medium text-slate-300 text-sm">@{user.username || "n/a"}</p>
                     </div>
                   </div>
-                </div>
+                </>
               ) : (
-                <div className="space-y-4 bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-                  <div className="flex justify-between items-center mb-2">
-                    <h3 className="font-bold text-slate-900">{t.dashboard.profile.edit_mode}</h3>
+                <>
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-semibold text-sm text-white">{t.dashboard.profile.edit_mode}</h3>
                     <button
+                      type="button"
                       onClick={() => setIsEditing(false)}
-                      className="text-xs font-bold text-slate-400 hover:text-slate-600"
+                      className="text-xs font-medium text-slate-400 hover:text-white cursor-pointer"
                     >
                       {t.dashboard.profile.cancel}
                     </button>
                   </div>
-                  <div className="space-y-3">
-                    <label className="text-sm font-semibold text-slate-700 block">
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-medium text-slate-300 block">
                       {t.dashboard.profile.profile_picture}
                     </label>
-                    <div className="flex items-center gap-4">
-                      <div className="w-20 h-20 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 flex-shrink-0 relative">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-800 border border-slate-700 shrink-0 relative">
                         {avatar ? (
-                          <img
-                            src={avatar}
-                            alt="Avatar preview"
-                            className="w-full h-full object-cover"
-                          />
+                          <img src={avatar} alt="Avatar preview" className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center font-bold text-2xl text-slate-400">
+                          <div className="w-full h-full flex items-center justify-center font-bold text-xl text-slate-400">
                             {name.charAt(0).toUpperCase()}
                           </div>
                         )}
                         {uploadSuccess && (
-                          <div className="absolute inset-0 bg-emerald-600/90 flex items-center justify-center">
-                            <span className="text-white text-3xl">✓</span>
+                          <div className="absolute inset-0 bg-emerald-600/85 flex items-center justify-center">
+                            <CheckIcon className="w-6 h-6 text-white" />
                           </div>
                         )}
                       </div>
 
-                      <div className="flex-1">
-                        <label className="cursor-pointer inline-block">
-                          <div
-                            className={`px-4 py-2 rounded-lg transition font-bold text-xs uppercase tracking-wider text-center ${
-                              uploading
-                                ? "bg-slate-300 cursor-not-allowed"
-                                : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
-                            }`}
-                          >
-                            {uploading ? t.dashboard.profile.uploading : t.dashboard.profile.choose_image}
-                          </div>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={onFileChange}
-                            disabled={uploading}
-                          />
-                        </label>
-                      </div>
+                      <label className="cursor-pointer">
+                        <span
+                          className={`inline-flex items-center justify-center px-3.5 min-h-[38px] rounded-md text-xs font-semibold transition-colors ${
+                            uploading
+                              ? "bg-slate-800 text-slate-400 cursor-not-allowed"
+                              : "bg-slate-800 hover:bg-slate-700 text-white border border-slate-700"
+                          }`}
+                        >
+                          {uploading ? t.dashboard.profile.uploading : t.dashboard.profile.choose_image}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={onFileChange}
+                          disabled={uploading}
+                        />
+                      </label>
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">
+                    <label className="text-xs font-medium text-slate-300 mb-1.5 block">
                       {t.dashboard.profile.display_name}
                     </label>
                     <input
-                      className="w-full border border-slate-200 rounded-lg px-4 py-2.5 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:outline-none transition text-sm"
+                      className="w-full input-dark"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Enter your name"
@@ -534,208 +546,169 @@ export default function ProfileDrawer({ open, onClose, user }: Props) {
                   </div>
 
                   <button
+                    type="button"
                     onClick={saveProfile}
-                    className="w-full bg-emerald-600 text-white px-4 py-3 rounded-lg font-bold uppercase tracking-widest text-sm hover:bg-emerald-700 transition shadow-sm"
+                    className="w-full min-h-[42px] bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-md font-semibold text-sm transition-colors cursor-pointer"
                   >
                     {t.dashboard.profile.save_changes}
                   </button>
-                </div>
+                </>
               )}
             </div>
           )}
 
+          {/* Stats Tab */}
           {activeTab === "stats" && (
             <div className="space-y-4">
-              <div className="bg-white rounded-xl p-5 shadow-sm">
-                <h3 className="font-bold text-gray-900 mb-4">
+              <div className="bg-slate-950/70 rounded-lg p-5">
+                <h3 className="font-semibold text-sm text-white mb-3.5">
                   {t.dashboard.profile.game_performance}
                 </h3>
                 {loadingStats ? (
-                  <div className="space-y-3">
-                    <div className="h-10 bg-gray-200 animate-pulse rounded"></div>
-                    <div className="h-10 bg-gray-200 animate-pulse rounded"></div>
-                    <div className="h-10 bg-gray-200 animate-pulse rounded"></div>
+                  <div className="space-y-2.5">
+                    <div className="h-9 bg-slate-800 animate-pulse rounded" />
+                    <div className="h-9 bg-slate-800 animate-pulse rounded" />
+                  </div>
+                ) : stats?.gameStats && Object.keys(stats.gameStats).length > 0 ? (
+                  <div className="divide-y divide-slate-800">
+                    {Object.entries(stats.gameStats).map(([gameType, gameStat]) => (
+                      <div key={gameType} className="py-3 first:pt-0 last:pb-0">
+                        <div className="text-xs font-semibold text-white mb-2">
+                          {gameType.replace(/_/g, " ")}
+                        </div>
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                          <div className="flex justify-between">
+                            <span className="text-slate-400">{t.dashboard.profile.win_rate}</span>
+                            <span className="font-semibold text-emerald-400 tabular-nums">{gameStat.winRate}%</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-400">{t.dashboard.profile.played}</span>
+                            <span className="font-semibold text-white tabular-nums">{gameStat.totalPlayed}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-400">{t.dashboard.profile.wins}</span>
+                            <span className="font-semibold text-white tabular-nums">{gameStat.totalWins}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-400">{t.dashboard.profile.streak}</span>
+                            <span className="font-semibold text-white tabular-nums">{gameStat.currentStreak}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    {stats?.gameStats &&
-                    Object.keys(stats.gameStats).length > 0 ? (
-                      Object.entries(stats.gameStats).map(
-                        ([gameType, gameStat]) => (
-                          <div
-                            key={gameType}
-                            className="border-b border-gray-100 pb-3 last:border-0"
-                          >
-                            <div className="text-sm font-semibold text-gray-700 mb-2">
-                              {gameType.replace(/_/g, " ")}
-                            </div>
-                            <div className="grid grid-cols-2 gap-2 text-xs">
-                              <div className="flex justify-between">
-                                <span className="text-gray-600">{t.dashboard.profile.win_rate}:</span>
-                                <span className="font-bold text-emerald-600">
-                                  {gameStat.winRate}%
-                                </span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span className="text-gray-600">{t.dashboard.profile.played}:</span>
-                                <span className="font-bold text-gray-900">
-                                  {gameStat.totalPlayed}
-                                </span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span className="text-gray-600">{t.dashboard.profile.wins}:</span>
-                                <span className="font-bold text-gray-900">
-                                  {gameStat.totalWins}
-                                </span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span className="text-gray-600">{t.dashboard.profile.streak}:</span>
-                                <span className="font-bold text-gray-900">
-                                  {gameStat.currentStreak}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        ),
-                      )
-                    ) : (
-                      <div className="text-center py-4 text-gray-500 text-sm">
-                        {t.dashboard.profile.no_game_statistics}
-                      </div>
-                    )}
-                  </div>
+                  <p className="text-center py-4 text-slate-400 text-xs">
+                    {t.dashboard.profile.no_game_statistics}
+                  </p>
                 )}
               </div>
 
-              <div className="bg-white rounded-xl p-5 shadow-sm">
-                <h3 className="font-bold text-gray-900 mb-4">{t.dashboard.profile.achievements}</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <div
-                    className={`rounded-xl p-3 text-center border-2 ${
-                      displayStats.lineupsCount > 0
-                        ? "bg-gradient-to-br from-yellow-50 to-orange-50 border-yellow-200"
-                        : "bg-gray-50 border-gray-200 opacity-50"
-                    }`}
-                  >
-                    <div className="text-3xl mb-1">🏆</div>
-                    <div className="text-xs font-semibold text-gray-700">
-                      {t.dashboard.profile.first_lineup}
+              <div className="bg-slate-950/70 rounded-lg p-5">
+                <h3 className="font-semibold text-sm text-white mb-3.5">
+                  {t.dashboard.profile.achievements}
+                </h3>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {[
+                    { label: t.dashboard.profile.first_lineup, unlocked: displayStats.lineupsCount > 0 },
+                    { label: t.dashboard.profile.five_day_streak, unlocked: displayStats.streak >= 5 },
+                    { label: t.dashboard.profile.ten_posts, unlocked: displayStats.postsCount >= 10 },
+                    { label: t.dashboard.profile.thirty_day_streak, unlocked: displayStats.streak >= 30 },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className={`rounded-md p-3 border text-center ${
+                        item.unlocked
+                          ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                          : "bg-slate-900 border-slate-800 text-slate-500"
+                      }`}
+                    >
+                      <div className="text-xs font-semibold">{item.label}</div>
+                      <div className="text-[11px] mt-1 opacity-80">
+                        {item.unlocked ? "Unlocked" : "Locked"}
+                      </div>
                     </div>
-                  </div>
-                  <div
-                    className={`rounded-xl p-3 text-center border-2 ${
-                      displayStats.streak >= 5
-                        ? "bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200"
-                        : "bg-gray-50 border-gray-200 opacity-50"
-                    }`}
-                  >
-                    <div className="text-3xl mb-1">⭐</div>
-                    <div className="text-xs font-semibold text-gray-700">
-                      {t.dashboard.profile.five_day_streak}
-                    </div>
-                  </div>
-                  <div
-                    className={`rounded-xl p-3 text-center border-2 ${
-                      displayStats.postsCount >= 10
-                        ? "bg-gradient-to-br from-pink-50 to-rose-50 border-pink-200"
-                        : "bg-gray-50 border-gray-200 opacity-50"
-                    }`}
-                  >
-                    <div className="text-3xl mb-1">✍️</div>
-                    <div className="text-xs font-semibold text-gray-700">
-                      {t.dashboard.profile.ten_posts}
-                    </div>
-                  </div>
-                  <div
-                    className={`rounded-xl p-3 text-center border-2 ${
-                      displayStats.streak >= 30
-                        ? "bg-gradient-to-br from-purple-50 to-violet-50 border-purple-200"
-                        : "bg-gray-50 border-gray-200 opacity-50"
-                    }`}
-                  >
-                    <div className="text-3xl mb-1">🔥</div>
-                    <div className="text-xs font-semibold text-gray-700">
-                      {t.dashboard.profile.thirty_day_streak}
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
             </div>
           )}
 
+          {/* Settings Tab */}
           {activeTab === "settings" && (
             <div className="space-y-4">
-              <div className="bg-white rounded-xl p-5 shadow-sm">
-                <h3 className="font-bold text-gray-900 mb-3">
+              <div className="bg-slate-950/70 rounded-lg p-5 space-y-3">
+                <h3 className="font-semibold text-sm text-white">
                   {t.dashboard.profile.change_password}
                 </h3>
-                <div className="space-y-2.5">
-                  <div className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      className="w-full border-2 border-gray-200 rounded-xl px-4 py-2.5 pr-12 focus:border-emerald-500 focus:outline-none transition text-sm"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={t.dashboard.profile.new_password_placeholder}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition"
-                    >
-                      {showPassword ? (
-                        <EyeSlashIcon className="w-5 h-5" />
-                      ) : (
-                        <EyeIcon className="w-5 h-5" />
-                      )}
-                    </button>
-                  </div>
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    className="w-full input-dark pr-10"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t.dashboard.profile.new_password_placeholder}
+                  />
                   <button
-                    onClick={changePassword}
-                    className="w-full bg-gray-900 text-white px-4 py-2.5 rounded-xl font-semibold hover:bg-gray-800 transition shadow-sm text-sm"
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
                   >
-                    {t.dashboard.profile.update_password}
+                    {showPassword ? <EyeSlashIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
                   </button>
                 </div>
+                <button
+                  type="button"
+                  onClick={changePassword}
+                  className="w-full min-h-[42px] bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-md font-semibold text-xs transition-colors cursor-pointer"
+                >
+                  {t.dashboard.profile.update_password}
+                </button>
               </div>
 
-              <div className="bg-white rounded-xl p-5 shadow-sm">
-                <h3 className="font-bold text-gray-900 mb-3">{t.dashboard.profile.preferences}</h3>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between py-1.5">
-                    <span className="text-gray-700 text-sm">
-                      {t.dashboard.profile.email_notifications}
-                    </span>
-                    <label className="relative inline-block w-12 h-6">
-                      <input type="checkbox" className="sr-only peer" />
-                      <div className="w-12 h-6 bg-gray-300 rounded-full peer peer-checked:bg-emerald-600 transition cursor-pointer"></div>
-                      <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition peer-checked:translate-x-6"></div>
-                    </label>
-                  </div>
-                  <div className="flex items-center justify-between py-1.5">
-                    <span className="text-gray-700 text-sm">
-                      {t.dashboard.profile.public_profile}
-                    </span>
-                    <label className="relative inline-block w-12 h-6">
-                      <input
-                        type="checkbox"
-                        className="sr-only peer"
-                        defaultChecked
-                      />
-                      <div className="w-12 h-6 bg-gray-300 rounded-full peer peer-checked:bg-emerald-600 transition cursor-pointer"></div>
-                      <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition peer-checked:translate-x-6"></div>
-                    </label>
-                  </div>
-                </div>
+              <div className="bg-slate-950/70 rounded-lg p-5 space-y-3">
+                <h3 className="font-semibold text-sm text-white">{t.dashboard.profile.preferences}</h3>
+                <label className="flex items-center justify-between py-1 cursor-pointer">
+                  <span className="text-slate-300 text-xs">{t.dashboard.profile.email_notifications}</span>
+                  <span className="relative inline-flex items-center">
+                    <input
+                      type="checkbox"
+                      checked={emailNotifications}
+                      onChange={(e) => updatePreference("emailNotifications", e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <span className="w-10 h-5 bg-slate-700 rounded-full peer-checked:bg-emerald-600 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400" />
+                    <span className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-5" />
+                  </span>
+                </label>
+
+                <label className="flex items-center justify-between py-1 cursor-pointer">
+                  <span className="text-slate-300 text-xs">{t.dashboard.profile.public_profile}</span>
+                  <span className="relative inline-flex items-center">
+                    <input
+                      type="checkbox"
+                      checked={publicProfile}
+                      onChange={(e) => updatePreference("publicProfile", e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <span className="w-10 h-5 bg-slate-700 rounded-full peer-checked:bg-emerald-600 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400" />
+                    <span className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-5" />
+                  </span>
+                </label>
               </div>
 
-              <button className="w-full bg-red-50 text-red-600 px-4 py-2.5 rounded-xl font-semibold hover:bg-red-100 transition border border-red-200 text-sm">
+              <button
+                type="button"
+                onClick={() => logout()}
+                className="w-full min-h-[42px] bg-rose-500/10 text-rose-400 hover:bg-rose-600 hover:text-white px-4 py-2.5 rounded-md font-semibold transition-colors border border-rose-500/25 text-xs cursor-pointer"
+              >
                 {t.dashboard.profile.logout}
               </button>
             </div>
           )}
         </div>
-      </div>
+      </aside>
     </>
   );
 }

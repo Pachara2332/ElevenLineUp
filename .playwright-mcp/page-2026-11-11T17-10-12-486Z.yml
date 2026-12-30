@@ -1,0 +1,75 @@
+- generic [active] [ref=f2e1]:
+  - generic [ref=f2e3]:
+    - banner [ref=f2e4]:
+      - heading "SQUAD BUILDER" [level=1] [ref=f2e5]
+      - paragraph [ref=f2e6]: Deploy your tactical vision and master the pitch
+    - generic [ref=f2e7]:
+      - generic [ref=f2e8]:
+        - generic [ref=f2e9]:
+          - generic [ref=f2e10]:
+            - generic [ref=f2e11]: "Formation:"
+            - combobox [ref=f2e12] [cursor=pointer]:
+              - option "2-3-5"
+              - option "2-3-2-3"
+              - option "3-2-5"
+              - option "3-2-2-3"
+              - option "3-2-3-2"
+              - option "3-3-4"
+              - option "3-4-3"
+              - option "3-4-2-1"
+              - option "3-5-2"
+              - option "3-4-1-2"
+              - option "3-3-1-3"
+              - option "3-2-4-1"
+              - option "3-6-1"
+              - option "3-3-3-1"
+              - option "4-2-4"
+              - option "4-3-3" [selected]
+              - option "4-4-2"
+              - option "4-4-2-Diamond"
+              - option "4-2-3-1"
+              - option "4-1-4-1"
+              - option "4-4-1-1"
+              - option "4-3-2-1"
+              - option "4-1-3-2"
+              - option "4-1-2-1-2"
+              - option "4-2-2-2"
+              - option "4-1-2-3"
+              - option "4-5-1"
+              - option "4-6-0"
+              - option "4-3-1-2"
+              - option "4-2-1-3"
+              - option "5-3-2"
+              - option "5-4-1"
+              - option "5-2-1-2"
+              - option "5-2-3"
+              - option "5-2-2-1"
+          - button "Clear XI" [ref=f2e13] [cursor=pointer]
+        - generic [ref=f2e17]:
+          - button "My Lineups" [ref=f2e18] [cursor=pointer]
+          - button "Save Lineup" [ref=f2e22] [cursor=pointer]
+      - generic [ref=f2e26]:
+        - generic [ref=f2e28]:
+          - button "GK" [disabled] [ref=f2e46] [cursor=pointer]
+          - button "LB" [disabled] [ref=f2e48] [cursor=pointer]
+          - button "LCB" [disabled] [ref=f2e50] [cursor=pointer]
+          - button "RCB" [disabled] [ref=f2e52] [cursor=pointer]
+          - button "RB" [disabled] [ref=f2e54] [cursor=pointer]
+          - button "CM" [disabled] [ref=f2e56] [cursor=pointer]
+          - button "CM" [disabled] [ref=f2e58] [cursor=pointer]
+          - button "CDM" [disabled] [ref=f2e60] [cursor=pointer]
+          - button "LW" [disabled] [ref=f2e62] [cursor=pointer]
+          - button "RW" [disabled] [ref=f2e64] [cursor=pointer]
+          - button "ST" [disabled] [ref=f2e66] [cursor=pointer]
+        - generic [ref=f2e67]:
+          - generic [ref=f2e68]:
+            - generic [ref=f2e69]:
+              - generic [ref=f2e70]: Tactical Roster
+              - heading "Full Squad" [level=2] [ref=f2e71]
+            - generic [ref=f2e72]: 0 Players
+          - generic [ref=f2e74]:
+            - textbox "Search player name..." [ref=f2e75]
+            - button "Toggle Advanced Filters" [ref=f2e76] [cursor=pointer]
+          - generic [ref=f2e79]: Tap a position node on the pitch to filter squad.
+    - status [ref=f2e81]
+  - alert [ref=f2e82]

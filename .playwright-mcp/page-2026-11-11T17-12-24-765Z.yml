@@ -1,0 +1,67 @@
+- generic [active] [ref=f12e1]:
+  - generic [ref=f12e2]:
+    - complementary [ref=f12e3]:
+      - generic [ref=f12e4]:
+        - heading "Admin Panel" [level=2] [ref=f12e5]
+        - paragraph [ref=f12e6]: Eleven Lineup Control
+      - navigation [ref=f12e7]:
+        - link "Dashboard" [ref=f12e8] [cursor=pointer]:
+          - /url: /admin
+        - link "League Standings" [ref=f12e9] [cursor=pointer]:
+          - /url: /admin/standings
+        - link "Fixtures" [ref=f12e10] [cursor=pointer]:
+          - /url: /admin/fixtures
+        - link "Manage Users" [ref=f12e12] [cursor=pointer]:
+          - /url: /admin/users
+        - link "Moderate Posts" [ref=f12e13] [cursor=pointer]:
+          - /url: /admin/posts
+      - generic [ref=f12e14]:
+        - generic [ref=f12e15]:
+          - link "← Back to App" [ref=f12e16] [cursor=pointer]:
+            - /url: /dashboard
+          - button "Toggle language between Thai and English" [ref=f12e18] [cursor=pointer]:
+            - generic:
+              - generic: TH
+              - generic: EN
+        - button "Logout" [ref=f12e20]
+    - main [ref=f12e21]:
+      - generic [ref=f12e23]:
+        - generic [ref=f12e25]:
+          - generic [ref=f12e26]: Tactical Operations Command
+          - heading "Admin Dashboard" [level=1] [ref=f12e29]
+          - paragraph [ref=f12e30]: Welcome to the Premier League Builder Admin Panel.
+        - generic [ref=f12e31]:
+          - generic [ref=f12e34]:
+            - heading "Total Users" [level=3] [ref=f12e35]
+            - paragraph [ref=f12e36]: "124"
+          - generic [ref=f12e42]:
+            - heading "Total Lineups" [level=3] [ref=f12e43]
+            - paragraph [ref=f12e44]: "348"
+          - generic [ref=f12e50]:
+            - heading "Total Posts" [level=3] [ref=f12e51]
+            - paragraph [ref=f12e52]: "89"
+          - generic [ref=f12e58]:
+            - heading "Total Fixtures" [level=3] [ref=f12e59]
+            - paragraph [ref=f12e60]: "380"
+        - generic [ref=f12e64]:
+          - link "Command Suite Manage League Standings Update points, wins, losses, and goal differences for Premier League teams." [ref=f12e65] [cursor=pointer]:
+            - /url: /admin/standings
+            - generic [ref=f12e66]: Command Suite
+            - heading "Manage League Standings" [level=2] [ref=f12e71]
+            - paragraph [ref=f12e72]: Update points, wins, losses, and goal differences for Premier League teams.
+          - link "Command Suite Manage Fixtures Update scores, match status, and dates for all Premier League fixtures." [ref=f12e73] [cursor=pointer]:
+            - /url: /admin/fixtures
+            - generic [ref=f12e74]: Command Suite
+            - heading "Manage Fixtures" [level=2] [ref=f12e79]
+            - paragraph [ref=f12e80]: Update scores, match status, and dates for all Premier League fixtures.
+          - link "Command Suite Manage Users View user list, change access roles (User/Admin), or delete accounts." [ref=f12e81] [cursor=pointer]:
+            - /url: /admin/users
+            - generic [ref=f12e82]: Command Suite
+            - heading "Manage Users" [level=2] [ref=f12e87]
+            - paragraph [ref=f12e88]: View user list, change access roles (User/Admin), or delete accounts.
+          - link "Command Suite Moderate Posts Review community content and delete inappropriate posts to keep the platform clean." [ref=f12e89] [cursor=pointer]:
+            - /url: /admin/posts
+            - generic [ref=f12e90]: Command Suite
+            - heading "Moderate Posts" [level=2] [ref=f12e95]
+            - paragraph [ref=f12e96]: Review community content and delete inappropriate posts to keep the platform clean.
+  - alert [ref=f12e97]

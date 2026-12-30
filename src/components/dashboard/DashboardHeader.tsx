@@ -1,158 +1,95 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import LogoutButton from "@/components/LogoutButton";
 import ProfileDrawer from "@/app/dashboard/ProfileDrawer";
 import NotificationDropdown from "./NotificationDropdown";
-import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeftIcon, PaperAirplaneIcon } from "@heroicons/react/24/solid";
+import { usePathname } from "next/navigation";
+import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useLanguage } from "@/contexts/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import ThemeSwitcher from "@/components/ThemeSwitcher";
 
 export default function DashboardHeader() {
   const { user, isLoading } = useAuth();
   const { t } = useLanguage();
   const pathname = usePathname();
-  const router = useRouter();
   const [openProfile, setOpenProfile] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [faviconAvailable, setFaviconAvailable] = useState(true);
-
-  // Handle scroll effect for glassmorphism
-  useEffect(() => {
-    let ticking = false;
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          // Increased threshold and buffer to prevent jitter
-          if (window.scrollY > 50) {
-            setScrolled(true);
-          } else if (window.scrollY < 30) {
-            setScrolled(false);
-          }
-          ticking = false;
-        });
-        ticking = true;
-      }
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  const handleProfileClose = () => {
-    setOpenProfile(false);
-  };
-
-  const getPageTitle = (path: string) => {
-    if (path.startsWith("/dashboard")) {
-      return {
-        title: t.dashboard.menu.dashboard,
-        highlight: t.dashboard.highlights.overview,
-      };
-    }
-    if (path.startsWith("/community")) {
-      return {
-        title: t.dashboard.menu.community,
-        highlight: t.dashboard.highlights.hub,
-      };
-    }
-    if (path.startsWith("/minigames")) {
-      return {
-        title: t.dashboard.menu.minigames,
-        highlight: t.dashboard.highlights.arena,
-      };
-    }
-    if (path.startsWith("/profile")) {
-      return {
-        title: t.dashboard.menu.profile,
-        highlight: t.dashboard.highlights.settings,
-      };
-    }
-    return { title: "Eleven", highlight: "LineUp" };
-  };
-
-  const { title, highlight } = getPageTitle(pathname || "");
-  const isDashboard = pathname === "/dashboard";
 
   if (isLoading || !user) return null;
 
+  const navItems = [
+    { href: "/dashboard", label: t.dashboard.menu.dashboard, match: (p: string) => p === "/dashboard" },
+    { href: "/dashboard/create", label: "Lineups", match: (p: string) => p.startsWith("/dashboard/create") || p.startsWith("/lineups") },
+    { href: "/fixtures", label: "Fixtures", match: (p: string) => p.startsWith("/fixtures") },
+    { href: "/community", label: t.dashboard.menu.community, match: (p: string) => p.startsWith("/community") },
+    { href: "/minigames", label: t.dashboard.menu.minigames, match: (p: string) => p.startsWith("/minigames") },
+    ...(user.role === "ADMIN"
+      ? [{ href: "/admin", label: "Admin", match: (p: string) => p.startsWith("/admin") }]
+      : []),
+  ];
+
   return (
     <>
-      <header
-        className={`sticky top-0 z-40 transition-all duration-300 py-4 ${
-          scrolled ? "bg-white/80 backdrop-blur-md shadow-sm" : "bg-transparent"
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-4 md:px-8 flex justify-between items-center">
-          <div className="flex items-center gap-6">
-            <button
-              onClick={() => router.push("/dashboard")}
-              className="group flex items-center gap-3"
+      <header className="sticky top-0 z-40 bg-slate-950 border-b border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 md:px-8 h-16 flex justify-between items-center gap-4">
+          <div className="flex items-center gap-6 min-w-0">
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-md"
             >
-              <div
-                className={`rounded-lg flex items-center justify-center group-hover:scale-110 transition-all duration-200 ${
-                  scrolled ? "w-8 h-8" : "w-10 h-10"
-                }`}
-              >
+              <div className="w-8 h-8 rounded-md bg-slate-900 border border-slate-800 flex items-center justify-center shrink-0">
                 {faviconAvailable ? (
                   <img
                     src="/favicon.ico"
-                    alt="ElevenLineUp logo"
-                    className={`object-contain ${
-                      scrolled ? "w-6 h-6" : "w-7 h-7"
-                    }`}
+                    alt="ElevenLineUp"
+                    className="w-5 h-5 object-contain"
                     onError={() => setFaviconAvailable(false)}
                   />
                 ) : (
-                  <PaperAirplaneIcon
-                    className={`text-emerald-500 -rotate-45 ${
-                      scrolled ? "w-6 h-6" : "w-7 h-7"
-                    }`}
-                  />
+                  <span className="font-brand text-xs font-extrabold text-emerald-400">11</span>
                 )}
               </div>
+              <span className="font-brand font-extrabold tracking-tight text-lg text-white">
+                ELEVEN <span className="text-emerald-400">LINEUP</span>
+              </span>
+            </Link>
 
-              <div className="flex flex-col">
-                <h1
-                  className={`font-brand font-black tracking-tight leading-none ${
-                    scrolled
-                      ? "text-lg text-slate-900"
-                      : "text-xl md:text-2xl text-slate-900"
-                  }`}
-                >
-                  ELEVEN <span className="text-emerald-500">LINEUP</span>
-                </h1>
-
-                <div
-                  className={`flex items-center gap-1.5 transition-opacity ${
-                    scrolled ? "opacity-0 h-0" : "opacity-100 mt-1"
-                  }`}
-                >
-                  <span className="text-[#10b981] font-bold text-xs uppercase tracking-wider">
-                    {title}
-                  </span>
-                  <span className="text-slate-400 font-medium text-xs uppercase tracking-widest">
-                    {highlight}
-                  </span>
-                </div>
-              </div>
-            </button>
+            <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+              {navItems.map((item) => {
+                const active = item.match(pathname || "");
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`px-3 py-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                      active
+                        ? "bg-emerald-500/10 text-emerald-400"
+                        : "text-slate-400 hover:text-white hover:bg-slate-900"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 shrink-0">
             <NotificationDropdown />
+            <ThemeSwitcher />
             <LanguageSwitcher />
 
             <button
+              type="button"
               onClick={() => setOpenProfile(true)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-full transition-all ${
-                scrolled
-                  ? "bg-emerald-50 hover:bg-emerald-100"
-                  : "bg-white/40 hover:bg-white/60"
-              }`}
+              className="flex items-center gap-2 px-2.5 py-1.5 min-h-[36px] rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
-              <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-emerald-500/30">
+              <div className="w-6 h-6 rounded-full overflow-hidden border border-slate-700 shrink-0">
                 {user.avatar ? (
                   <img
                     src={user.avatar}
@@ -160,25 +97,60 @@ export default function DashboardHeader() {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full bg-emerald-500 flex items-center justify-center text-white font-bold text-xs">
+                  <div className="w-full h-full bg-emerald-600 flex items-center justify-center text-white font-bold text-xs">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
                 )}
               </div>
-
-              <span className="font-bold text-emerald-900 hidden sm:block pr-1">
+              <span className="text-xs font-semibold text-slate-200 hidden sm:block max-w-[100px] truncate">
                 {t.dashboard.menu.profile}
               </span>
             </button>
 
-            <LogoutButton />
+            <div className="hidden sm:block">
+              <LogoutButton />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((prev) => !prev)}
+              aria-label="Toggle navigation menu"
+              className="lg:hidden p-2 min-w-[40px] min-h-[40px] rounded-md bg-slate-900 border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer"
+            >
+              {mobileNavOpen ? <XMarkIcon className="w-5 h-5" /> : <Bars3Icon className="w-5 h-5" />}
+            </button>
           </div>
         </div>
+
+        {mobileNavOpen && (
+          <nav className="lg:hidden border-t border-slate-800 bg-slate-950 px-4 py-3 space-y-1">
+            {navItems.map((item) => {
+              const active = item.match(pathname || "");
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileNavOpen(false)}
+                  className={`block px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-emerald-500/10 text-emerald-400"
+                      : "text-slate-300 hover:bg-slate-900 hover:text-white"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+            <div className="pt-2 mt-2 border-t border-slate-800 sm:hidden">
+              <LogoutButton className="w-full" />
+            </div>
+          </nav>
+        )}
       </header>
 
       <ProfileDrawer
         open={openProfile}
-        onClose={handleProfileClose}
+        onClose={() => setOpenProfile(false)}
         user={{ ...user, avatar: user.avatar ?? undefined }}
       />
     </>

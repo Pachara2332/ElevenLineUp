@@ -1,17 +1,14 @@
 'use client';
-import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import DashboardStandings from '@/components/dashboard/DashboardStandings';
 import DashboardFixtures from '@/components/dashboard/DashboardFixtures';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { 
-  PuzzlePieceIcon, 
-  UserGroupIcon, 
+import {
+  PuzzlePieceIcon,
+  UserGroupIcon,
   TrophyIcon,
-  BoltIcon,
-  RectangleGroupIcon,
-  ChartBarIcon
 } from '@heroicons/react/24/outline';
 
 export default function DashboardPage() {
@@ -22,8 +19,9 @@ export default function DashboardPage() {
         lineupsCount: 0,
         winRate: 0,
         xp: 0,
+        streak: 0,
         badges: [] as string[]
-    })
+    });
 
     useEffect(() => {
         if (!isLoading && !isAuthenticated) {
@@ -33,147 +31,202 @@ export default function DashboardPage() {
 
     const fetchUserStats = async () => {
         try {
-            const res = await fetch('/api/user/stats')
+            let localPlayed = 0;
+            let localWins = 0;
+            let localXP = 0;
+            let localStreak = 0;
+
+            if (typeof window !== 'undefined') {
+                try {
+                    const raw = localStorage.getItem('user_stats_gamification');
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        localPlayed = Number(parsed.totalPlayed) || 0;
+                        localWins = Number(parsed.totalWins) || 0;
+                        localXP = Number(parsed.xp) || 0;
+                        localStreak = Number(parsed.streak) || 0;
+                    }
+                } catch {
+                    // ignore localStorage parse errors
+                }
+            }
+
+            const res = await fetch('/api/user/stats');
             if (res.ok) {
-                const data = await res.json()
+                const data = await res.json();
+                const serverStats = data.data?.gameStats || {};
+
+                let serverPlayed = 0;
+                let serverWins = 0;
+                Object.values(serverStats).forEach((stat: any) => {
+                    serverPlayed += stat?.totalPlayed || 0;
+                    serverWins += stat?.totalWins || 0;
+                });
+
+                const totalPlayed = serverPlayed + localPlayed;
+                const totalWins = serverWins + localWins;
+                const winRate = totalPlayed > 0 ? Math.round((totalWins / totalPlayed) * 100) : 0;
+                const totalXP = (Number(data.data?.xp) || 0) + localXP;
+
                 setUserStats({
-                    lineupsCount: data.data.lineupsCount || 0,
-                    winRate: calculateWinRate(data.data.gameStats) || 0,
-                    xp: data.data.xp || 0,
-                    badges: data.data.badges || []
-                })
+                    lineupsCount: data.data?.lineupsCount || 0,
+                    winRate,
+                    xp: totalXP,
+                    streak: localStreak || data.data?.streak || 0,
+                    badges: data.data?.badges || []
+                });
+            } else {
+                const winRate = localPlayed > 0 ? Math.round((localWins / localPlayed) * 100) : 0;
+                setUserStats({
+                    lineupsCount: 0,
+                    winRate,
+                    xp: localXP,
+                    streak: localStreak,
+                    badges: []
+                });
             }
         } catch (error) {
-            console.error('Failed to fetch user stats:', error)
+            console.error('Failed to fetch user stats:', error);
         }
-    }
-
-    const calculateWinRate = (gameStats: Record<string, { totalPlayed?: number; totalWins?: number }>) => {
-        if (!gameStats || Object.keys(gameStats).length === 0) return 0
-
-        let totalPlayed = 0
-        let totalWins = 0
-
-        Object.values(gameStats).forEach((stat) => {
-            totalPlayed += stat.totalPlayed || 0
-            totalWins += stat.totalWins || 0
-        })
-
-        if (totalPlayed === 0) return 0
-        return Math.round((totalWins / totalPlayed) * 100)
-    }
+    };
 
     useEffect(() => {
         if (user) {
-            fetchUserStats()
+            fetchUserStats();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user])
+    }, [user]);
 
     if (isLoading) {
-        return <div className="text-emerald-900 text-2xl font-bold animate-pulse text-center mt-20">{t.dashboard.labels.loading_dashboard}</div>;
+        return (
+            <div className="max-w-7xl mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-4 space-y-6">
+                    <div className="h-56 bg-slate-900 border border-slate-800 rounded-lg animate-pulse" />
+                    <div className="h-44 bg-slate-900 border border-slate-800 rounded-lg animate-pulse" />
+                </div>
+                <div className="lg:col-span-8 space-y-6">
+                    <div className="h-96 bg-slate-900 border border-slate-800 rounded-lg animate-pulse" />
+                </div>
+            </div>
+        );
     }
 
     if (!user) return null;
 
+    const managerLevel = Math.floor(userStats.xp / 100) + 1;
+
     return (
         <div className="p-4 md:p-8">
-            <main className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
                 {/* Left Column: Actions & Stats */}
                 <div className="lg:col-span-4 space-y-6">
                     {/* Create Lineup Card */}
-                    <div className="glass-panel p-8 text-center relative overflow-hidden group rounded-xl">
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700"></div>
-                        
-                        <h2 className="text-2xl font-bold text-slate-900 mb-2 relative z-10">{t.dashboard.profile.manager_center}</h2>
-                        <p className="text-slate-500 mb-8 text-sm font-medium relative z-10">{t.dashboard.profile.command_squad}</p>
+                    <section className="bg-slate-900 border border-slate-800 rounded-lg p-6 shadow-sm">
+                        <h2 className="text-xl font-bold text-white tracking-tight mb-1.5">
+                            {t.dashboard.profile.manager_center}
+                        </h2>
+                        <p className="text-slate-400 text-sm leading-relaxed mb-6">
+                            {t.dashboard.profile.command_squad}
+                        </p>
 
-                        <div className="flex flex-col gap-3 relative z-10">
+                        <div className="flex flex-col gap-2.5">
                             <button
+                                type="button"
                                 onClick={() => router.push('/dashboard/create')}
-                                className="w-full py-4 rounded-xl bg-emerald-600 text-white font-bold text-sm uppercase tracking-widest shadow-lg hover:bg-emerald-700 hover:-translate-y-0.5 transition-all outline-none ring-offset-2 focus:ring-2 focus:ring-emerald-500"
+                                className="w-full min-h-[44px] py-2.5 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
                             >
                                 {t.dashboard.profile.start_building}
                             </button>
-                            <div className="grid grid-cols-2 gap-3">
+
+                            <div className="grid grid-cols-2 gap-2.5">
                                 <button
+                                    type="button"
                                     onClick={() => router.push('/community')}
-                                    className="py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs uppercase tracking-wider hover:bg-slate-200 transition-all border border-slate-200 flex items-center justify-center gap-2"
+                                    className="min-h-[44px] py-2.5 px-3 rounded-md bg-slate-950 hover:bg-slate-800 text-slate-200 font-medium text-xs border border-slate-800 transition-colors flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                                 >
-                                    <UserGroupIcon className="w-4 h-4" /> {t.dashboard.menu.community}
+                                    <UserGroupIcon className="w-4 h-4 text-emerald-400 shrink-0" />
+                                    <span className="truncate">{t.dashboard.menu.community}</span>
                                 </button>
                                 <button
-                                    onClick={() => router.push('/minigames/quiz-hub')}
-                                    className="py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs uppercase tracking-wider hover:bg-slate-200 transition-all border border-slate-200 flex items-center justify-center gap-2"
+                                    type="button"
+                                    onClick={() => router.push('/minigames')}
+                                    className="min-h-[44px] py-2.5 px-3 rounded-md bg-slate-950 hover:bg-slate-800 text-slate-200 font-medium text-xs border border-slate-800 transition-colors flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                                 >
-                                    <PuzzlePieceIcon className="w-4 h-4 text-emerald-600" /> {t.dashboard.menu.minigames}
+                                    <PuzzlePieceIcon className="w-4 h-4 text-emerald-400 shrink-0" />
+                                    <span className="truncate">{t.dashboard.menu.minigames}</span>
                                 </button>
                             </div>
                         </div>
-                    </div>
+                    </section>
 
-                    {/* Your Stats */}
-                    <div className="glass-panel p-6 rounded-xl">
-                        <div className="flex justify-between items-center mb-6">
-                           <h3 className="font-bold text-slate-900 uppercase tracking-widest text-[10px] flex items-center gap-2">
-                               <TrophyIcon className="w-3 h-3 text-emerald-600" /> {t.dashboard.stats.title}
-                           </h3>
-                           <div className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase">
-                               {t.dashboard.labels.level_short} {Math.floor(userStats.xp / 100) + 1}
-                           </div>
+                    {/* Manager Stats Card */}
+                    <section className="bg-slate-900 border border-slate-800 rounded-lg p-6 shadow-sm">
+                        <div className="flex justify-between items-center mb-4">
+                            <h3 className="font-bold text-white text-sm flex items-center gap-2">
+                                <TrophyIcon className="w-4 h-4 text-emerald-400" />
+                                {t.dashboard.stats.title}
+                            </h3>
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 text-xs font-semibold">
+                                {t.dashboard.labels.level_short} {managerLevel}
+                            </span>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-3">
-                            <div className="bg-slate-50/50 rounded-xl p-3 border border-slate-100 shadow-sm transition hover:shadow-md flex flex-col items-center">
-                                <div className="p-1.5 bg-blue-50 rounded-lg mb-2">
-                                    <BoltIcon className="w-4 h-4 text-blue-600" />
-                                </div>
-                                <div className="text-base font-black text-slate-900">
+                        <div className="grid grid-cols-2 gap-2.5">
+                            <div className="bg-slate-950/70 rounded-md p-3.5">
+                                <div className="text-xs text-slate-400 font-medium">XP</div>
+                                <div className="text-xl font-bold text-white tabular-nums mt-1">
                                     {userStats.xp}
                                 </div>
-                                <div className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">XP</div>
                             </div>
-                            <div className="bg-slate-50/50 rounded-xl p-3 border border-slate-100 shadow-sm transition hover:shadow-md flex flex-col items-center">
-                                <div className="p-1.5 bg-emerald-50 rounded-lg mb-2">
-                                    <RectangleGroupIcon className="w-4 h-4 text-emerald-600" />
-                                </div>
-                                <div className="text-base font-black text-slate-900">
+
+                            <div className="bg-slate-950/70 rounded-md p-3.5">
+                                <div className="text-xs text-slate-400 font-medium">{t.dashboard.stats.squads}</div>
+                                <div className="text-xl font-bold text-white tabular-nums mt-1">
                                     {userStats.lineupsCount}
                                 </div>
-                                <div className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">{t.dashboard.stats.squads}</div>
                             </div>
-                            <div className="bg-slate-50/50 rounded-xl p-3 border border-slate-100 shadow-sm transition hover:shadow-md flex flex-col items-center">
-                                <div className="p-1.5 bg-orange-50 rounded-lg mb-2">
-                                    <ChartBarIcon className="w-4 h-4 text-orange-600" />
-                                </div>
-                                <div className="text-base font-black text-slate-900">
+
+                            <div className="bg-slate-950/70 rounded-md p-3.5">
+                                <div className="text-xs text-slate-400 font-medium">{t.dashboard.stats.wins}</div>
+                                <div className="text-xl font-bold text-emerald-400 tabular-nums mt-1">
                                     {userStats.winRate}%
                                 </div>
-                                <div className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">{t.dashboard.stats.wins}</div>
+                            </div>
+
+                            <div className="bg-slate-950/70 rounded-md p-3.5">
+                                <div className="text-xs text-slate-400 font-medium">Streak</div>
+                                <div className="text-xl font-bold text-white tabular-nums mt-1">
+                                    {userStats.streak}
+                                </div>
                             </div>
                         </div>
 
                         {userStats.badges && userStats.badges.length > 0 && (
-                            <div className="mt-6 pt-6 border-t border-slate-100">
-                                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">{t.dashboard.labels.recent_badges}</div>
+                            <div className="mt-5 pt-4 border-t border-slate-800">
+                                <div className="text-xs font-medium text-slate-400 mb-2.5">
+                                    {t.dashboard.labels.recent_badges}
+                                </div>
                                 <div className="flex flex-wrap gap-2">
                                     {userStats.badges.slice(0, 3).map((badge, idx) => (
-                                        <div key={idx} className="bg-white text-slate-700 text-[10px] font-bold px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm flex items-center gap-1.5">
-                                            <span className="text-xs">🎖️</span> {badge}
-                                        </div>
+                                        <span
+                                            key={idx}
+                                            className="bg-slate-950 text-slate-200 text-xs font-medium px-2.5 py-1 rounded-md border border-slate-800"
+                                        >
+                                            {badge}
+                                        </span>
                                     ))}
                                 </div>
                             </div>
                         )}
-                    </div>
+                    </section>
                 </div>
 
-                {/* Right Column: Information Hub */}
-                <div className="lg:col-span-8 space-y-8">
+                {/* Right Column: Standings & Fixtures */}
+                <div className="lg:col-span-8 space-y-6">
                     <DashboardStandings />
                     <DashboardFixtures />
                 </div>
-            </main>
+            </div>
         </div>
     );
 }

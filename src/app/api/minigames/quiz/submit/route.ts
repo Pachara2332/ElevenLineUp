@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth-helper";
 import { awardQuizXP } from "@/features/gamification/services/xp-service";
+import { checkQuizAnswer } from "@/lib/quiz-validator";
 
 export async function POST(req: NextRequest) {
   try {
@@ -26,8 +27,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Quiz not found" }, { status: 404 });
     }
 
-    // Very simple string matching (case-insensitive for now)
-    const isCorrect = quiz.answer.toLowerCase() === (userAnswer as string).toLowerCase();
+    const isCorrect = checkQuizAnswer(quiz.answer, userAnswer as string);
     
     // Award XP
     let xpEarned = 0;

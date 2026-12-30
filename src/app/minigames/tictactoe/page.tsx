@@ -11,7 +11,8 @@ import {
   XMarkIcon, 
   CheckCircleIcon,
   InformationCircleIcon,
-  PuzzlePieceIcon
+  PuzzlePieceIcon,
+  ChevronLeftIcon
 } from "@heroicons/react/24/solid";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -55,178 +56,255 @@ export default function TicTacToePage() {
   const [lives, setLives] = useState(9);
 
   const gameOver = lives <= 0;
-  const isComplete = game && 
-    game.rows.length * game.cols.length ===
-    Object.keys(gridState).filter((k) => gridState[k].correct).length;
+  const isComplete = Boolean(
+    game &&
+      game.rows.length * game.cols.length ===
+        Object.keys(gridState).filter((k) => gridState[k].correct).length
+  );
+
+  const recordGridStats = (won: boolean) => {
+    try {
+      const existing = JSON.parse(localStorage.getItem("user_stats_gamification") || "{}");
+      const currentWins = (existing.totalWins || 0) + (won ? 1 : 0);
+      const currentPlayed = (existing.totalPlayed || 0) + 1;
+      const currentStreak = won ? (existing.streak || 0) + 1 : 0;
+      const currentXp = (existing.xp || 0) + (won ? 50 : 10);
+
+      localStorage.setItem(
+        "user_stats_gamification",
+        JSON.stringify({
+          ...existing,
+          totalWins: currentWins,
+          totalPlayed: currentPlayed,
+          streak: currentStreak,
+          xp: currentXp,
+          winRate: Math.round((currentWins / currentPlayed) * 100),
+          lastPlayedGame: "TIC_TAC_TOE",
+        })
+      );
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    if (isComplete) {
+      recordGridStats(true);
+    } else if (gameOver) {
+      recordGridStats(false);
+    }
+  }, [isComplete, gameOver]);
 
   if (isLoading)
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-4">
-          <div className="text-emerald-900 font-black animate-pulse text-2xl uppercase tracking-[0.5em]">
-            Deploying Grid...
-          </div>
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4">
+        <div className="text-emerald-400 font-brand font-black animate-pulse text-2xl uppercase tracking-[0.4em]">
+          INITIALIZING TACTICAL GRID...
+        </div>
       </div>
     );
 
   if (!game)
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-4">
-           <div className="max-w-md w-full glass-panel p-10 rounded-[3rem] border border-slate-200 text-center">
-             <InformationCircleIcon className="w-16 h-16 text-slate-300 mx-auto mb-6" />
-             <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tighter mb-4">No Session Today</h2>
-             <p className="text-slate-500 font-medium mb-8">The grid generator is recalibrating. Check back tomorrow.</p>
-             <button onClick={() => router.push('/minigames')} className="w-full py-5 bg-slate-900 text-white rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-slate-200">Return to Field</button>
-           </div>
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4">
+        <div className="max-w-md w-full bg-slate-900 p-8 rounded-lg border border-slate-800 text-center">
+          <InformationCircleIcon className="w-16 h-16 text-slate-500 mx-auto mb-6" />
+          <h2 className="text-3xl font-black text-white uppercase tracking-tighter mb-4 font-brand">
+            GRID CALIBRATING
+          </h2>
+          <p className="text-slate-400 font-medium mb-8">
+            Tactical grid matrix is refreshing for the next round.
+          </p>
+          <button
+            onClick={() => router.push("/minigames")}
+            className="w-full py-4 btn-primary-green justify-center uppercase tracking-widest text-xs font-black"
+          >
+            Return to Arena
+          </button>
+        </div>
       </div>
     );
 
   return (
-    <div className="max-w-4xl mx-auto py-12 px-4">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-center gap-6 mb-12 pb-8 border-b border-slate-200/50">
+    <div className="min-h-screen bg-slate-950 text-white pb-16">
+      {/* Top Header */}
+      <header className="sticky top-0 z-40 bg-slate-950 border-b border-slate-800 px-4 py-3.5 mb-8">
+        <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <button
+            onClick={() => router.push("/minigames")}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 font-semibold transition-colors border border-slate-800 text-xs cursor-pointer"
+          >
+            <ChevronLeftIcon className="w-4 h-4 text-emerald-400" />
+            <span>All Minigames</span>
+          </button>
+          <span className="font-brand font-extrabold text-white text-base tracking-tight">
+            IMMACULATE <span className="text-emerald-400">GRID</span>
+          </span>
+        </div>
+      </header>
+
+      <div className="max-w-4xl mx-auto px-4">
+        {/* Header Summary */}
+        <div className="flex flex-col md:flex-row justify-between items-center gap-6 mb-8 pb-6 border-b border-white/10">
           <div className="text-center md:text-left">
-              <div className="flex items-center gap-3 mb-2 justify-center md:justify-start">
-                  <div className="p-2 rounded-xl bg-emerald-100">
-                      <PuzzlePieceIcon className="w-6 h-6 text-emerald-600" />
-                  </div>
-                  <h1 className="text-4xl font-black text-slate-900 tracking-tight leading-none">Immaculate Grid</h1>
+            <div className="flex items-center gap-3 mb-1.5 justify-center md:justify-start">
+              <div className="p-2 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-400">
+                <PuzzlePieceIcon className="w-6 h-6" />
               </div>
-              <p className="text-slate-500 font-medium">Match players who meet both criteria.</p>
+              <h1 className="text-3xl md:text-4xl font-black font-brand text-white tracking-tight leading-none">
+                TACTICAL 3×3 GRID
+              </h1>
+            </div>
+            <p className="text-white/60 text-sm font-medium">Select a cell and pick a player matching both row and column criteria.</p>
           </div>
 
-          <div className="flex items-center gap-4">
-              <div className="glass-panel px-6 py-3 rounded-2xl border border-slate-200 flex items-center gap-3">
-                  <HeartIcon className={clsx("w-6 h-6", lives < 3 ? "text-rose-500" : "text-emerald-500")} />
-                  <div className="text-2xl font-black text-slate-900 tabular-nums">{lives}</div>
-                  <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Lives</div>
-              </div>
-              <div className="glass-panel px-6 py-3 rounded-2xl border border-slate-200 flex items-center gap-3">
-                  <CheckCircleIcon className="w-6 h-6 text-emerald-500" />
-                  <div className="text-2xl font-black text-slate-900 tabular-nums">
-                    {Object.keys(gridState).filter((k) => gridState[k].correct).length}<span className="text-slate-300">/</span>9
-                  </div>
-              </div>
-          </div>
-      </div>
-
-      <AnimatePresence>
-        {isComplete && (
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="glass-panel rounded-[2.5rem] p-8 mb-10 text-center border-2 border-emerald-400 bg-emerald-50/50"
-          >
-            <TrophyIcon className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
-            <div className="text-3xl font-black text-emerald-900 mb-2 uppercase tracking-tight">Perfect Grid!</div>
-            <p className="text-emerald-700 font-bold mb-6">You masterminded the entire board. Tactical brilliance.</p>
-            <button
-                onClick={() => router.push('/minigames')}
-                className="px-10 py-4 bg-emerald-600 text-white rounded-xl font-black uppercase tracking-widest hover:bg-emerald-700 transition-all shadow-xl shadow-emerald-200"
-            >
-                Share Result
-            </button>
-          </motion.div>
-        )}
-
-        {gameOver && !isComplete && (
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="glass-panel rounded-[2.5rem] p-8 mb-10 text-center border-2 border-rose-400 bg-rose-50/50"
-          >
-            <XMarkIcon className="w-16 h-16 text-rose-500 mx-auto mb-4" />
-            <div className="text-3xl font-black text-rose-900 mb-2 uppercase tracking-tight">Board Cleared</div>
-            <p className="text-rose-700 font-bold mb-6">Tactical error. You've run out of lives.</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-10 py-4 bg-rose-600 text-white rounded-xl font-black uppercase tracking-widest hover:bg-rose-700 transition-all shadow-xl shadow-rose-200"
-            >
-              Reset Session
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="glass-panel rounded-[3rem] p-4 md:p-8 bg-white border border-slate-200 shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/5 rounded-full -mr-48 -mt-48 pointer-events-none" />
-        
-        <div className="relative grid grid-cols-4 gap-2 md:gap-4">
-          <div className="aspect-square"></div>
-
-          {game.cols.map((col, i) => (
-            <div
-              key={i}
-              className="flex flex-col items-center justify-center bg-slate-900 rounded-3xl p-2 md:p-4 text-center shadow-lg aspect-square border-4 border-slate-800"
-            >
-              <div className="text-[8px] md:text-[10px] font-black text-emerald-400 mb-1 tracking-widest uppercase truncate w-full">
-                {col.type}
-              </div>
-              <div className="text-[10px] md:text-sm font-black text-white uppercase leading-tight line-clamp-2 md:line-clamp-none">
-                {col.label}
+          <div className="flex items-center gap-3">
+            <div className="glass-panel-dark px-4 py-2 rounded-lg border border-white/10 flex items-center gap-3">
+              <HeartIcon className={clsx("w-5 h-5", lives <= 3 ? "text-rose-500 animate-pulse" : "text-emerald-400")} />
+              <div>
+                <div className="text-lg font-black text-white tabular-nums font-brand leading-none">{lives}</div>
+                <div className="text-[9px] font-bold text-white/40 uppercase tracking-widest mt-0.5">Lives</div>
               </div>
             </div>
-          ))}
-
-          {game.rows.map((row, r) => (
-            <React.Fragment key={r}>
-              <div className="flex flex-col items-center justify-center bg-slate-900 rounded-3xl p-2 md:p-4 text-center shadow-lg aspect-square border-4 border-slate-800">
-                <div className="text-[8px] md:text-[10px] font-black text-emerald-400 mb-1 tracking-widest uppercase truncate w-full">
-                  {row.type}
+            <div className="glass-panel-dark px-4 py-2 rounded-lg border border-white/10 flex items-center gap-3">
+              <CheckCircleIcon className="w-5 h-5 text-emerald-400" />
+              <div>
+                <div className="text-lg font-black text-emerald-400 tabular-nums font-brand leading-none">
+                  {Object.keys(gridState).filter((k) => gridState[k].correct).length}<span className="text-white/30 text-xs">/9</span>
                 </div>
-                <div className="text-[10px] md:text-sm font-black text-white uppercase leading-tight line-clamp-2 md:line-clamp-none">
-                  {row.label}
-                </div>
+                <div className="text-[9px] font-bold text-white/40 uppercase tracking-widest mt-0.5">Cleared</div>
               </div>
+            </div>
+          </div>
+        </div>
 
-              {[0, 1, 2].map((c) => {
-                const key = `${r}-${c}`;
-                const state = gridState[key];
-                const isSelected =
-                  selectedCell?.r === r && selectedCell?.c === c;
+        {/* Victory/Defeat Banner */}
+        <AnimatePresence>
+          {isComplete && (
+            <motion.div 
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="glass-panel-dark rounded-xl p-6 mb-8 text-center border border-emerald-500/40 bg-emerald-500/10 shadow-lg"
+            >
+              <TrophyIcon className="w-12 h-12 text-emerald-400 mx-auto mb-2 drop-shadow-md" />
+              <div className="text-2xl font-black text-white mb-1 uppercase font-brand tracking-tight">MASTER GRID CLEARED!</div>
+              <p className="text-emerald-300 font-bold text-sm mb-4">You solved all 9 tactical intersections. Tactical Genius +50 XP!</p>
+              <button
+                onClick={() => router.push("/minigames")}
+                className="btn-primary-green mx-auto px-6 py-2.5 text-xs uppercase tracking-widest font-black rounded-lg"
+              >
+                Back to Arena
+              </button>
+            </motion.div>
+          )}
 
-                return (
-                  <motion.div
-                    key={c}
-                    whileHover={!state?.correct && !gameOver ? { scale: 1.02 } : {}}
-                    whileTap={!state?.correct && !gameOver ? { scale: 0.98 } : {}}
-                    onClick={() =>
-                      !state?.correct &&
-                      !gameOver &&
-                      !isComplete &&
-                      setSelectedCell({ r, c })
-                    }
-                    className={clsx(
-                      "relative rounded-[1.5rem] md:rounded-[2rem] border-2 flex items-center justify-center cursor-pointer transition-all duration-300 aspect-square overflow-hidden shadow-sm",
-                      state?.correct
-                        ? "bg-emerald-600 border-emerald-400 text-white shadow-xl shadow-emerald-200"
-                        : "bg-slate-50 border-slate-100 hover:border-emerald-400 hover:bg-white",
-                      isSelected && !state?.correct
-                        ? "ring-8 ring-emerald-500/10 border-emerald-500 z-10"
-                        : ""
-                    )}
-                  >
-                    {state?.correct ? (
-                      <div className="text-center w-full h-full flex flex-col items-center justify-center p-2 animate-in zoom-in">
-                        <div className="font-black text-white text-[10px] md:text-sm leading-tight uppercase tracking-tighter mb-1">
-                          {state.player}
+          {gameOver && !isComplete && (
+            <motion.div 
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="glass-panel-dark rounded-xl p-6 mb-8 text-center border border-rose-500/40 bg-rose-500/10 shadow-lg"
+            >
+              <XMarkIcon className="w-12 h-12 text-rose-400 mx-auto mb-2" />
+              <div className="text-2xl font-black text-white mb-1 uppercase font-brand tracking-tight">MISSION FAILED</div>
+              <p className="text-rose-300 font-bold text-sm mb-4">Out of lives! Reset the board to retry.</p>
+              <button
+                onClick={() => {
+                  setLives(9);
+                  setGridState({});
+                }}
+                className="px-6 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg font-black uppercase tracking-widest text-xs transition shadow-md"
+              >
+                Reset Grid
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* 4x4 Table: Header Column & Rows */}
+        <div className="bg-slate-900 rounded-lg p-4 md:p-6 border border-slate-800 shadow-sm relative overflow-hidden">
+          <div className="relative grid grid-cols-4 gap-2.5 md:gap-3">
+            {/* Top-Left Empty Corner */}
+            <div className="aspect-square flex items-center justify-center rounded-lg bg-white/5 border border-white/5">
+              <span className="font-brand font-black text-xs text-white/30 uppercase tracking-widest">TACTICS</span>
+            </div>
+
+            {/* Column Headers */}
+            {game.cols.map((col, i) => (
+              <div
+                key={`col-${i}`}
+                className="flex flex-col items-center justify-center bg-slate-900/90 rounded-lg p-2 md:p-3 text-center aspect-square border border-emerald-500/20 shadow-sm"
+              >
+                <span className="text-[9px] font-black text-emerald-400 mb-1 tracking-widest uppercase">
+                  {col.type}
+                </span>
+                <span className="text-xs md:text-sm font-black text-white uppercase leading-tight line-clamp-2">
+                  {col.label}
+                </span>
+              </div>
+            ))}
+
+            {/* Grid Rows */}
+            {game.rows.map((row, r) => (
+              <React.Fragment key={`row-${r}`}>
+                {/* Row Header */}
+                <div className="flex flex-col items-center justify-center bg-slate-900/90 rounded-lg p-2 md:p-3 text-center aspect-square border border-emerald-500/20 shadow-sm">
+                  <span className="text-[9px] font-black text-emerald-400 mb-1 tracking-widest uppercase">
+                    {row.type}
+                  </span>
+                  <span className="text-xs md:text-sm font-black text-white uppercase leading-tight line-clamp-2">
+                    {row.label}
+                  </span>
+                </div>
+
+                {/* 3 Interactive Cells */}
+                {[0, 1, 2].map((c) => {
+                  const key = `${r}-${c}`;
+                  const state = gridState[key];
+                  const isSelected = selectedCell?.r === r && selectedCell?.c === c;
+
+                  return (
+                    <motion.div
+                      key={`cell-${r}-${c}`}
+                      whileHover={!state?.correct && !gameOver ? { scale: 1.02 } : {}}
+                      whileTap={!state?.correct && !gameOver ? { scale: 0.98 } : {}}
+                      onClick={() =>
+                        !state?.correct &&
+                        !gameOver &&
+                        !isComplete &&
+                        setSelectedCell({ r, c })
+                      }
+                      className={clsx(
+                        "relative rounded-lg border flex items-center justify-center cursor-pointer transition-all duration-200 aspect-square overflow-hidden shadow-sm p-2 text-center",
+                        state?.correct
+                          ? "bg-emerald-500/15 border-emerald-400/80 text-white"
+                          : isSelected
+                          ? "border-emerald-400 bg-white/10 ring-2 ring-emerald-500/30"
+                          : "border-white/10 bg-white/5 hover:border-white/20 hover:bg-white/10"
+                      )}
+                    >
+                      {state?.correct ? (
+                        <div className="flex flex-col items-center justify-center gap-1">
+                          <CheckCircleIcon className="w-5 h-5 text-emerald-400" />
+                          <span className="font-black text-[11px] md:text-xs text-emerald-300 uppercase line-clamp-2 leading-tight">
+                            {state.player}
+                          </span>
                         </div>
-                        <CheckCircleIcon className="w-5 h-5 md:w-8 md:h-8 text-white/50" />
-                      </div>
-                    ) : (
-                      <div className="text-slate-200 text-4xl font-light">+</div>
-                    )}
-                    
-                    {!state?.correct && !gameOver && !isComplete && (
-                       <div className="absolute inset-x-0 bottom-0 h-1 bg-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    )}
-                  </motion.div>
-                );
-              })}
-            </React.Fragment>
-          ))}
+                      ) : (
+                        <div className="flex flex-col items-center justify-center opacity-40 hover:opacity-100 transition-opacity">
+                          <span className="text-2xl text-white/40">+</span>
+                          <span className="text-[9px] font-bold text-white/50 uppercase tracking-widest hidden md:block">Select</span>
+                        </div>
+                      )}
+                    </motion.div>
+                  );
+                })}
+              </React.Fragment>
+            ))}
+          </div>
         </div>
       </div>
 
+      {/* Player Search Modal */}
       <AnimatePresence>
         {selectedCell && (
           <PlayerSearchModal
@@ -246,7 +324,7 @@ export default function TicTacToePage() {
               setSelectedCell(null);
             }}
             onFail={() => {
-              setLives((l) => l - 1);
+              setLives((l) => Math.max(0, l - 1));
             }}
           />
         )}
@@ -277,9 +355,10 @@ function PlayerSearchModal({
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchPlayer[]>([]);
   const [searching, setSearching] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
-    if (query.length < 3) {
+    if (query.length < 2) {
       setResults([]);
       return;
     }
@@ -287,7 +366,7 @@ function PlayerSearchModal({
     const timeout = setTimeout(async () => {
       setSearching(true);
       try {
-        const res = await fetch(`/api/players/search?q=${query}`);
+        const res = await fetch(`/api/players/search?q=${encodeURIComponent(query)}`);
         const json = await res.json();
         setResults(json.data || []);
       } catch (error) {
@@ -295,12 +374,13 @@ function PlayerSearchModal({
       } finally {
         setSearching(false);
       }
-    }, 400);
+    }, 300);
 
     return () => clearTimeout(timeout);
   }, [query]);
 
   const submitGuess = async (player: SearchPlayer) => {
+    setErrorMessage("");
     try {
       const res = await fetch("/api/minigames/tictactoe", {
         method: "POST",
@@ -309,6 +389,7 @@ function PlayerSearchModal({
           gameId,
           row: cell.r,
           col: cell.c,
+          playerName: player.name,
           playerId: player.name,
         }),
       });
@@ -317,14 +398,11 @@ function PlayerSearchModal({
       if (json.correct) {
         onSuccess(player.name);
       } else {
-        alert(
-          `❌ Incorrect! ${player.name} does not match both ${rowLabel} and ${colLabel}.`
-        );
+        setErrorMessage(json.message || `${player.name} did not match both ${rowLabel} and ${colLabel}.`);
         onFail();
       }
     } catch (error) {
-      alert("Error submitting guess");
-      console.error(error);
+      setErrorMessage("Error verifying player guess");
     }
   };
 
@@ -333,93 +411,81 @@ function PlayerSearchModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4"
     >
       <motion.div 
-        initial={{ scale: 0.95, y: 20 }}
+        initial={{ scale: 0.95, y: 15 }}
         animate={{ scale: 1, y: 0 }}
-        exit={{ scale: 0.95, y: 20 }}
-        className="glass-panel w-full max-w-lg rounded-[2.5rem] bg-white shadow-2xl overflow-hidden flex flex-col max-h-[85vh] border border-slate-200"
+        exit={{ scale: 0.95, y: 15 }}
+        className="w-full max-w-lg glass-panel-dark rounded-xl border border-white/10 shadow-xl overflow-hidden flex flex-col max-h-[85vh]"
       >
-        <div className="p-8 border-b border-slate-100 bg-slate-50 relative">
-          <button 
+        <div className="p-5 border-b border-white/10 flex justify-between items-center bg-white/5">
+          <div>
+            <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest block mb-0.5">
+              TACTICAL INTERSECTION
+            </span>
+            <h2 className="text-lg font-black text-white font-brand uppercase tracking-tight">
+              {rowLabel} <span className="text-emerald-400 mx-1">×</span> {colLabel}
+            </h2>
+          </div>
+          <button
             onClick={onClose}
-            className="absolute top-6 right-6 p-2 rounded-full hover:bg-slate-200 transition-colors"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition"
           >
-            <XMarkIcon className="w-5 h-5 text-slate-500" />
+            <XMarkIcon className="w-4 h-4" />
           </button>
-          
-          <div className="text-center text-[10px] font-black text-slate-400 uppercase mb-3 tracking-[0.2em]">
-            Strategic Search
-          </div>
-          <div className="text-center font-black text-slate-900 text-2xl tracking-tight uppercase">
-            {rowLabel} <span className="text-emerald-500 mx-2">×</span> {colLabel}
-          </div>
         </div>
 
-        <div className="p-6 border-b border-slate-100 flex items-center gap-4">
-          <MagnifyingGlassIcon className="w-6 h-6 text-slate-300" />
+        <div className="p-4 border-b border-white/10 flex items-center gap-3 bg-white/5">
+          <MagnifyingGlassIcon className="w-5 h-5 text-emerald-400" />
           <input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search Player Database..."
-            className="flex-1 bg-transparent outline-none text-slate-900 font-black text-xl placeholder:font-bold placeholder:text-slate-200 uppercase tracking-tighter"
+            placeholder="Search player (e.g. Pogba, Van Persie, Ramos)..."
+            className="flex-1 bg-transparent outline-none text-white font-bold text-sm placeholder:text-white/30"
           />
           {searching && (
-            <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+            <div className="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 custom-scrollbar bg-white">
-          <AnimatePresence>
-            {results.map((player) => (
-              <motion.div
-                layout
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                key={player.name + player.team}
-                onClick={() => submitGuess(player)}
-                className="group p-5 mb-3 bg-slate-50 rounded-2xl hover:bg-emerald-600 cursor-pointer flex items-center gap-5 transition-all border border-slate-100 hover:border-emerald-400"
-              >
-                <div className="w-16 h-16 rounded-2xl bg-white flex-shrink-0 overflow-hidden shadow-sm border border-slate-100 group-hover:border-emerald-200">
-                  {player.image_url ? (
-                    <img
-                      src={player.image_url}
-                      alt={player.name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-slate-300 font-black text-2xl uppercase group-hover:text-emerald-100">
-                      {player.name.charAt(0)}
-                    </div>
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="font-black text-slate-900 text-lg uppercase tracking-tight group-hover:text-white transition-colors">
-                    {player.name}
-                  </div>
-                  <div className="text-xs font-bold text-slate-400 group-hover:text-emerald-100 transition-colors">
-                    {player.team} • {player.position}
-                  </div>
-                </div>
-                <div className="text-slate-300 group-hover:text-white transition-colors">
-                   <CheckCircleIcon className="w-6 h-6 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-              </motion.div>
-            ))}
-          </AnimatePresence>
+        {errorMessage && (
+          <div className="px-5 py-2.5 bg-rose-500/15 border-b border-rose-500/20 text-rose-300 text-xs font-bold flex items-center gap-2">
+            <span>❌</span> {errorMessage}
+          </div>
+        )}
 
-          {!searching && query.length > 2 && results.length === 0 && (
-            <div className="p-12 text-center text-slate-300 flex flex-col items-center">
-              <XMarkIcon className="w-12 h-12 mb-4 opacity-20" />
-              <span className="font-black uppercase tracking-widest text-xs">No Intel Found</span>
+        <div className="flex-1 overflow-y-auto p-3 space-y-1.5 custom-scrollbar">
+          {results.map((player) => (
+            <div
+              key={player.name + player.team}
+              onClick={() => submitGuess(player)}
+              className="p-3 rounded-lg bg-white/5 hover:bg-emerald-600/90 hover:text-white cursor-pointer flex items-center justify-between border border-white/5 hover:border-emerald-400/50 transition-colors duration-150 group"
+            >
+              <div>
+                <div className="font-bold text-white text-sm uppercase group-hover:text-white">
+                  {player.name}
+                </div>
+                <div className="text-xs text-white/50 group-hover:text-white/80">
+                  {player.team} • {player.position}
+                </div>
+              </div>
+              <span className="text-xs font-black px-2.5 py-1 rounded-md bg-white/10 text-emerald-400 group-hover:bg-white group-hover:text-emerald-900 transition">
+                Select
+              </span>
+            </div>
+          ))}
+
+          {!searching && query.length >= 2 && results.length === 0 && (
+            <div className="p-8 text-center text-white/40 text-xs uppercase tracking-widest font-bold">
+              No matching players in registry. Try another spelling.
             </div>
           )}
 
-          {!searching && query.length <= 2 && (
-            <div className="p-12 text-center text-slate-300 uppercase font-black text-[10px] tracking-[0.3em]">
-              Input minimum 3 characters
+          {!searching && query.length < 2 && (
+            <div className="p-8 text-center text-white/40 text-xs uppercase tracking-widest font-bold">
+              Type at least 2 characters to search...
             </div>
           )}
         </div>

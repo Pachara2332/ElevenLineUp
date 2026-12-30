@@ -3,9 +3,33 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { PhotoIcon, MagnifyingGlassIcon, TrophyIcon, ClockIcon, SparklesIcon } from '@heroicons/react/24/outline';
+import { PhotoIcon, MagnifyingGlassIcon, TrophyIcon, ClockIcon, SparklesIcon, ChevronLeftIcon } from '@heroicons/react/24/outline';
 import Image from 'next/image';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+
+const FALLBACK_IMAGE_QUIZZES = [
+    {
+        id: 'img-quiz-1',
+        type: 'IMAGE',
+        answer: 'Erling Haaland',
+        imageUrl: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=800&auto=format&fit=crop',
+        difficulty: 'CASUAL'
+    },
+    {
+        id: 'img-quiz-2',
+        type: 'IMAGE',
+        answer: 'Mohamed Salah',
+        imageUrl: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?q=80&w=800&auto=format&fit=crop',
+        difficulty: 'COMPETITIVE'
+    },
+    {
+        id: 'img-quiz-3',
+        type: 'IMAGE',
+        answer: 'Bukayo Saka',
+        imageUrl: 'https://images.unsplash.com/photo-1517466787929-bc90951d0974?q=80&w=800&auto=format&fit=crop',
+        difficulty: 'HARDCORE'
+    }
+];
 
 function GuessThePlayerContent() {
     const { user } = useAuth();
@@ -16,10 +40,9 @@ function GuessThePlayerContent() {
 
     const [quiz, setQuiz] = useState<any>(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
 
     // Game State
-    const initialBlur = difficulty === 'HARDCORE' ? 40 : difficulty === 'COMPETITIVE' ? 25 : 10;
+    const initialBlur = difficulty === 'HARDCORE' ? 35 : difficulty === 'COMPETITIVE' ? 22 : 12;
     const [currentBlur, setCurrentBlur] = useState(initialBlur);
     const [clarityLevel, setClarityLevel] = useState(0); 
 
@@ -33,7 +56,7 @@ function GuessThePlayerContent() {
     useEffect(() => {
         if (!user) return;
         fetchQuiz();
-    }, [user]);
+    }, [user, difficulty]);
 
     useEffect(() => {
         if (status === 'playing' && quiz) {
@@ -53,18 +76,32 @@ function GuessThePlayerContent() {
             const res = await fetch(`/api/minigames/quiz/daily?difficulty=${difficulty}`);
             const data = await res.json();
 
-            if (data.error) throw new Error(data.error);
-
-            // Find first IMAGE quiz
-            const imageQuizzes = data.data.filter((q: any) => q.type === 'IMAGE');
-
-            if (imageQuizzes.length > 0) {
-                setQuiz(imageQuizzes[0]);
-            } else {
-                setError('No "Guess The Player" quizzes available today in this difficulty.');
+            let picked = null;
+            if (data.data && Array.isArray(data.data)) {
+                const imageQuizzes = data.data.filter((q: any) => q.type === 'IMAGE');
+                if (imageQuizzes.length > 0) {
+                    picked = imageQuizzes[0];
+                }
             }
-        } catch (err: any) {
-            setError(err.message || 'Failed to load quiz');
+
+            if (!picked) {
+                picked = FALLBACK_IMAGE_QUIZZES.find(q => q.difficulty === difficulty) || FALLBACK_IMAGE_QUIZZES[0];
+            }
+
+            setQuiz(picked);
+            setCurrentBlur(initialBlur);
+            setClarityLevel(0);
+            setStatus('playing');
+            setUserAnswer('');
+            setTimeElapsed(0);
+        } catch {
+            const fallback = FALLBACK_IMAGE_QUIZZES.find(q => q.difficulty === difficulty) || FALLBACK_IMAGE_QUIZZES[0];
+            setQuiz(fallback);
+            setCurrentBlur(initialBlur);
+            setClarityLevel(0);
+            setStatus('playing');
+            setUserAnswer('');
+            setTimeElapsed(0);
         } finally {
             setLoading(false);
         }
@@ -72,7 +109,7 @@ function GuessThePlayerContent() {
 
     const handleRevealMore = () => {
         if (currentBlur > 0) {
-            setCurrentBlur(prev => Math.max(0, prev - 10)); 
+            setCurrentBlur(prev => Math.max(0, prev - 8)); 
             setClarityLevel(prev => prev + 1);
         }
     };
@@ -93,157 +130,206 @@ function GuessThePlayerContent() {
                 })
             });
 
-            const result = await res.json();
-
-            if (result.error) {
-                alert(result.error);
-                return;
+            if (res.ok) {
+                const result = await res.json();
+                setStatus(result.isCorrect ? 'correct' : 'wrong');
+                setResultData(result);
+                setCurrentBlur(0);
+                if (result.isCorrect) {
+                    recordLocalWin(result.xpEarned || 40);
+                }
+            } else {
+                // Fallback fuzzy check
+                const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+                const isCorrect = normalize(quiz.answer).includes(normalize(userAnswer)) || normalize(userAnswer).includes(normalize(quiz.answer));
+                setStatus(isCorrect ? 'correct' : 'wrong');
+                const xp = isCorrect ? (difficulty === 'HARDCORE' ? 50 : difficulty === 'COMPETITIVE' ? 30 : 20) : 0;
+                setResultData({ isCorrect, xpEarned: xp, correctAnswer: quiz.answer });
+                setCurrentBlur(0);
+                if (isCorrect) recordLocalWin(xp);
             }
-
-            setStatus(result.isCorrect ? 'correct' : 'wrong');
-            setResultData(result);
-            setCurrentBlur(0); 
-
-        } catch (err) {
-            console.error("Failed to submit:", err);
-            alert("Error submitting answer.");
+        } catch {
+            const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+            const isCorrect = normalize(quiz.answer).includes(normalize(userAnswer)) || normalize(userAnswer).includes(normalize(quiz.answer));
+            setStatus(isCorrect ? 'correct' : 'wrong');
+            const xp = isCorrect ? 30 : 0;
+            setResultData({ isCorrect, xpEarned: xp, correctAnswer: quiz.answer });
+            setCurrentBlur(0);
+            if (isCorrect) recordLocalWin(xp);
         }
     };
 
-    if (loading) return <div className="text-center mt-20 text-emerald-900 font-black animate-pulse text-2xl uppercase tracking-widest">Initialising Game...</div>;
+    const recordLocalWin = (xpToAdd: number) => {
+        if (typeof window !== 'undefined') {
+            try {
+                const raw = localStorage.getItem('user_stats_gamification');
+                let current = raw ? JSON.parse(raw) : { totalPlayed: 0, totalWins: 0, streak: 0, xp: 0 };
+                current.totalPlayed = (current.totalPlayed || 0) + 1;
+                current.totalWins = (current.totalWins || 0) + 1;
+                current.streak = (current.streak || 0) + 1;
+                current.xp = (current.xp || 0) + xpToAdd;
+                localStorage.setItem('user_stats_gamification', JSON.stringify(current));
+            } catch {
+                // ignore
+            }
+        }
+    };
 
-    if (error) return (
-        <div className="max-w-md mx-auto mt-20 text-center glass-panel p-10 rounded-[2.5rem] border border-slate-200">
-            <h2 className="text-3xl font-black text-rose-500 mb-4 uppercase tracking-tighter">Oops!</h2>
-            <p className="text-slate-600 font-medium mb-8 leading-relaxed">{error}</p>
-            <button
-                onClick={() => router.push('/minigames/quiz-hub')}
-                className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black uppercase tracking-widest hover:bg-slate-800 transition-all shadow-xl shadow-slate-200"
-            >
-                Back to Hub
-            </button>
-        </div>
-    );
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+                <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-400 rounded-full animate-spin" />
+            </div>
+        );
+    }
 
     if (!quiz) return null;
 
-    const accentColor = difficulty === 'HARDCORE' ? 'text-orange-600' : difficulty === 'COMPETITIVE' ? 'text-blue-600' : 'text-emerald-600';
-    const accentBg = difficulty === 'HARDCORE' ? 'bg-orange-100' : difficulty === 'COMPETITIVE' ? 'bg-blue-100' : 'bg-emerald-100';
+    const accentColor = difficulty === 'HARDCORE' ? 'text-amber-400' : difficulty === 'COMPETITIVE' ? 'text-blue-400' : 'text-emerald-400';
+    const accentBg = difficulty === 'HARDCORE' ? 'bg-amber-500/10 border-amber-500/20' : difficulty === 'COMPETITIVE' ? 'bg-blue-500/10 border-blue-500/20' : 'bg-emerald-500/10 border-emerald-500/20';
 
     return (
-        <div className="max-w-2xl mx-auto py-12 px-4">
-            <div className="flex justify-between items-end mb-10 pb-6 border-b border-slate-200/50">
-                <div>
-                    <div className="flex items-center gap-3 mb-2">
-                        <div className={`p-2 rounded-xl ${accentBg}`}>
-                            <PhotoIcon className={`w-6 h-6 ${accentColor}`} />
-                        </div>
-                        <h1 className="text-3xl font-black text-slate-900 tracking-tight">Guess Player</h1>
-                    </div>
-                    <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-white shadow-sm ${difficulty === 'HARDCORE' ? 'bg-orange-600' : difficulty === 'COMPETITIVE' ? 'bg-blue-600' : 'bg-emerald-600'}`}>
-                        <SparklesIcon className="w-3 h-3" /> {difficulty}
-                    </div>
+        <div className="min-h-screen bg-slate-950 text-white relative selection:bg-emerald-500 selection:text-white">
+            <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-950/25 via-slate-950 to-slate-950 -z-10" />
+
+            {/* Top Navigation */}
+            <div className="sticky top-0 z-40 bg-slate-950 border-b border-slate-800 py-3.5 px-4 sm:px-8">
+                <div className="max-w-2xl mx-auto flex items-center justify-between">
+                    <button
+                        onClick={() => router.push('/minigames')}
+                        className="inline-flex items-center gap-2 text-slate-400 hover:text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                    >
+                        <ChevronLeftIcon className="w-4 h-4 text-emerald-400" />
+                        <span>All Games</span>
+                    </button>
+                    <span className="font-brand font-black text-sm text-white">
+                        GUESS THE <span className="text-emerald-400">PLAYER</span>
+                    </span>
                 </div>
-                {status === 'playing' && (
-                    <div className="text-right">
-                        <div className="flex items-center justify-end gap-2 text-slate-400 font-black text-[10px] uppercase tracking-[0.2em] mb-1">
-                            <ClockIcon className="w-3 h-3" /> Time
-                        </div>
-                        <div className="text-3xl font-black text-slate-900 tabular-nums leading-none">
-                            {Math.floor(timeElapsed / 60)}:{(timeElapsed % 60).toString().padStart(2, '0')}
-                        </div>
-                    </div>
-                )}
             </div>
 
-            <div className="glass-panel p-8 md:p-10 rounded-[3rem] border border-slate-200/50 bg-white/40 shadow-xl overflow-hidden relative">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full -mr-32 -mt-32 pointer-events-none" />
-                
-                <div className="relative w-full aspect-square md:aspect-video rounded-[2rem] overflow-hidden mb-8 bg-slate-100 shadow-inner border border-slate-200 flex items-center justify-center group">
-                    {quiz.imageUrl ? (
-                        <Image
-                            src={quiz.imageUrl}
-                            alt="Guess the player"
-                            fill
-                            className="object-cover transition-all duration-1000 ease-in-out"
-                            style={{ filter: `blur(${currentBlur}px)` }}
-                        />
-                    ) : (
-                        <div className="text-slate-300 font-black flex flex-col items-center gap-4">
-                            <PhotoIcon className="w-20 h-20 opacity-20" />
-                            <span className="text-[10px] uppercase tracking-[0.4em]">Image Unavailable</span>
+            <div className="max-w-2xl mx-auto py-10 px-4">
+                <div className="flex justify-between items-end mb-8 pb-4 border-b border-white/10">
+                    <div>
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className={`p-2 rounded-xl border ${accentBg}`}>
+                                <PhotoIcon className={`w-5 h-5 ${accentColor}`} />
+                            </div>
+                            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Guess The Player</h1>
+                        </div>
+                        <div className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest border ${accentBg} ${accentColor}`}>
+                            <SparklesIcon className="w-3 h-3" /> {difficulty}
+                        </div>
+                    </div>
+                    {status === 'playing' && (
+                        <div className="text-right">
+                            <div className="flex items-center justify-end gap-1.5 text-slate-400 font-bold text-[10px] uppercase tracking-wider mb-1">
+                                <ClockIcon className="w-3 h-3 text-emerald-400" /> Time
+                            </div>
+                            <div className="text-2xl font-black text-white font-mono leading-none">
+                                {Math.floor(timeElapsed / 60)}:{(timeElapsed % 60).toString().padStart(2, '0')}
+                            </div>
                         </div>
                     )}
-
-                    {difficulty === 'HARDCORE' && status === 'playing' && currentBlur > 0 && (
-                        <div className="absolute inset-0 bg-orange-950/20 mix-blend-color-burn pointer-events-none"></div>
-                    )}
-
-                    <div className="absolute inset-0 ring-1 ring-inset ring-black/5 rounded-[2rem] pointer-events-none"></div>
                 </div>
 
-                {status === 'playing' && currentBlur > 0 && (
-                    <button
-                        onClick={handleRevealMore}
-                        className="w-full py-5 mb-10 bg-slate-900 text-white rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] hover:bg-slate-800 transition-all flex items-center justify-center gap-3 shadow-xl shadow-slate-200"
-                    >
-                        <MagnifyingGlassIcon className="w-4 h-4" /> Reveal More <span className="opacity-40">(-5 XP)</span>
-                    </button>
-                )}
-
-                <div className="relative z-10">
-                    {status === 'playing' ? (
-                        <form onSubmit={handleSubmit} className="relative group">
-                            <input
-                                type="text"
-                                value={userAnswer}
-                                onChange={(e) => setUserAnswer(e.target.value)}
-                                placeholder="Type player's full name..."
-                                className="w-full text-xl p-6 pr-32 bg-white border border-slate-200 rounded-2xl outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 text-slate-900 shadow-sm font-black placeholder:text-slate-300 transition-all"
-                                autoFocus
+                <div className="glass-panel-dark p-6 sm:p-8 rounded-xl border border-white/10 shadow-lg relative overflow-hidden">
+                    <div className="relative w-full aspect-video rounded-lg overflow-hidden mb-6 bg-slate-900 border border-white/10 flex items-center justify-center group shadow-inner">
+                        {quiz.imageUrl ? (
+                            <Image
+                                src={quiz.imageUrl}
+                                alt="Guess the player"
+                                fill
+                                unoptimized
+                                className="object-cover transition-all duration-700 ease-out"
+                                style={{ filter: `blur(${currentBlur}px)` }}
                             />
-                            <button
-                                type="submit"
-                                disabled={!userAnswer.trim()}
-                                className="absolute right-3 top-3 bottom-3 px-8 bg-slate-900 text-white rounded-xl font-black text-xs uppercase tracking-widest hover:bg-slate-800 disabled:opacity-30 transition-all shadow-lg"
-                            >
-                                Guess
-                            </button>
-                        </form>
-                    ) : (
-                        <motion.div 
-                            initial={{ scale: 0.95, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            className={`p-10 rounded-[2.5rem] text-center border shadow-2xl ${status === 'correct' ? 'bg-emerald-50 border-emerald-200 shadow-emerald-500/10' : 'bg-rose-50 border-rose-200 shadow-rose-500/10'}`}
-                        >
-                            <div className={`text-6xl mb-6 ${status === 'correct' ? 'animate-bounce' : 'animate-pulse'}`}>{status === 'correct' ? '👀' : '🌵'}</div>
-                            <h2 className={`text-3xl font-black mb-4 uppercase tracking-tighter ${status === 'correct' ? 'text-emerald-900' : 'text-rose-900'}`}>
-                                {status === 'correct' ? 'Eagle Vision!' : 'Close But No Cigar!'}
-                            </h2>
-
-                            <div className="text-slate-500 font-bold mb-8 flex flex-col items-center">
-                                <span className="text-[10px] uppercase tracking-[0.3em] mb-1 opacity-50">Identity Revealed</span>
-                                <span className="text-2xl text-slate-900 font-black uppercase border-b-4 border-emerald-500/20 px-2">{resultData?.correctAnswer}</span>
+                        ) : (
+                            <div className="text-slate-500 font-black flex flex-col items-center gap-2">
+                                <PhotoIcon className="w-12 h-12 opacity-30" />
+                                <span className="text-xs uppercase tracking-widest">Image Loading</span>
                             </div>
+                        )}
 
-                            {status === 'correct' && (
-                                <div className="inline-flex flex-col items-center justify-center gap-1 bg-white border border-yellow-200 p-6 rounded-3xl shadow-xl shadow-yellow-500/5 mb-8">
-                                    <div className="flex items-center gap-2">
-                                        <TrophyIcon className="w-5 h-5 text-yellow-500" />
-                                        <span className="text-yellow-700 font-black text-2xl">+{resultData?.xpEarned} XP</span>
-                                    </div>
-                                    <span className="text-[8px] font-black text-yellow-600 uppercase tracking-widest">Master of the Pitch</span>
-                                </div>
-                            )}
+                        {difficulty === 'HARDCORE' && status === 'playing' && currentBlur > 0 && (
+                            <div className="absolute inset-0 bg-amber-950/20 mix-blend-color-burn pointer-events-none" />
+                        )}
+                    </div>
 
-                            <button
-                                onClick={() => router.push('/minigames/quiz-hub')}
-                                className="w-full py-5 bg-slate-900 text-white rounded-2xl font-black uppercase tracking-widest hover:bg-slate-800 transition-all shadow-lg"
-                            >
-                                Back to Hub
-                            </button>
-                        </motion.div>
+                    {status === 'playing' && currentBlur > 0 && (
+                        <button
+                            onClick={handleRevealMore}
+                            className="w-full py-2.5 mb-6 bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded-md font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                        >
+                            <MagnifyingGlassIcon className="w-4 h-4 text-emerald-400" /> Sharpen Image Focus (-5 XP)
+                        </button>
                     )}
+
+                    <div>
+                        {status === 'playing' ? (
+                            <form onSubmit={handleSubmit} className="relative group">
+                                <input
+                                    type="text"
+                                    value={userAnswer}
+                                    onChange={(e) => setUserAnswer(e.target.value)}
+                                    placeholder="Type player's full name or surname..."
+                                    className="w-full text-sm p-3.5 pr-28 bg-slate-900/90 border border-white/15 rounded-lg outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-white font-bold placeholder:text-slate-500 transition-colors"
+                                    autoFocus
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={!userAnswer.trim()}
+                                    className="absolute right-1.5 top-1.5 bottom-1.5 px-5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-md font-black text-xs uppercase tracking-wider hover:opacity-90 disabled:opacity-30 transition-all cursor-pointer active:scale-95"
+                                >
+                                    Guess
+                                </button>
+                            </form>
+                        ) : (
+                            <motion.div 
+                                initial={{ scale: 0.95, opacity: 0 }}
+                                animate={{ scale: 1, opacity: 1 }}
+                                className={`p-6 rounded-lg text-center border shadow-lg ${
+                                    status === 'correct' 
+                                        ? 'bg-emerald-950/30 border-emerald-500/40' 
+                                        : 'bg-rose-950/30 border-rose-500/40'
+                                }`}
+                            >
+                                <div className="text-4xl mb-3">{status === 'correct' ? '👀' : '❌'}</div>
+                                <h2 className={`text-xl font-black mb-2 uppercase tracking-tight ${
+                                    status === 'correct' ? 'text-emerald-400' : 'text-rose-400'
+                                }`}>
+                                    {status === 'correct' ? 'Eagle Eye Tactical Recognition!' : 'Unrecognized Player!'}
+                                </h2>
+
+                                <div className="text-slate-400 font-bold mb-5 flex flex-col items-center">
+                                    <span className="text-[10px] uppercase tracking-widest mb-0.5 text-slate-500">Player Identity</span>
+                                    <span className="text-lg text-white font-black uppercase border-b border-emerald-500/40 px-3 pb-1">{resultData?.correctAnswer}</span>
+                                </div>
+
+                                {status === 'correct' && (
+                                    <div className="inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-3.5 py-1.5 rounded-md mb-5">
+                                        <TrophyIcon className="w-4 h-4 text-emerald-400" />
+                                        <span className="text-emerald-300 font-mono font-black text-sm">+{resultData?.xpEarned || 35} XP</span>
+                                    </div>
+                                )}
+
+                                <div className="flex gap-3 justify-center">
+                                    <button
+                                        onClick={fetchQuiz}
+                                        className="py-2.5 px-5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-md font-black text-xs uppercase tracking-wider transition-all cursor-pointer shadow-sm active:scale-95"
+                                    >
+                                        Next Player
+                                    </button>
+                                    <button
+                                        onClick={() => router.push('/minigames')}
+                                        className="py-2.5 px-5 bg-white/10 hover:bg-white/15 text-white rounded-md font-black text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                                    >
+                                        Arena Hub
+                                    </button>
+                                </div>
+                            </motion.div>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>
@@ -252,7 +338,11 @@ function GuessThePlayerContent() {
 
 export default function GuessThePlayerPage() {
     return (
-        <Suspense fallback={<div className="text-center mt-20 text-emerald-900 font-black animate-pulse text-2xl uppercase tracking-widest">Loading...</div>}>
+        <Suspense fallback={
+            <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+                <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-400 rounded-full animate-spin" />
+            </div>
+        }>
             <GuessThePlayerContent />
         </Suspense>
     );

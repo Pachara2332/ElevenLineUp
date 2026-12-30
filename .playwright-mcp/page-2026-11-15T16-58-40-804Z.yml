@@ -1,0 +1,15 @@
+- generic [active] [ref=f7e1]:
+  - main [ref=f7e2]:
+    - button "Toggle language between Thai and English" [ref=f7e7] [cursor=pointer]:
+      - generic:
+        - generic: TH
+        - generic: EN
+    - generic [ref=f7e9]:
+      - heading "ELEVEN LINEUP" [level=1] [ref=f7e10] [cursor=pointer]
+      - paragraph [ref=f7e27]: Step into the cinematic arena of professional management. Build your squad with real-time analytics and broadcast-grade visualization.
+      - generic [ref=f7e28]:
+        - link "Start Building" [ref=f7e29] [cursor=pointer]:
+          - /url: /login
+        - link "Create Account" [ref=f7e30] [cursor=pointer]:
+          - /url: /register
+  - button "Open Next.js Dev Tools" [ref=f7e36] [cursor=pointer]

@@ -1,10 +1,8 @@
-
 'use client';
 
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import Link from 'next/link';
-import { EnvelopeIcon, LockClosedIcon, ExclamationTriangleIcon } from '@heroicons/react/24/solid';
 import { EyeIcon, EyeSlashIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 
 export default function LoginForm() {
@@ -19,59 +17,61 @@ export default function LoginForm() {
     };
 
     return (
-        <div className="w-full max-w-md mx-auto p-8 glass-panel rounded-3xl animate-in fade-in zoom-in duration-500">
-            <h2 className="text-3xl font-black text-center mb-2 text-emerald-900 uppercase tracking-tighter">Welcome Back</h2>
-            <p className="text-center text-emerald-800 mb-8 font-medium">Sign in to manage your dream team</p>
+        <div className="bg-slate-900 border border-slate-800 max-w-sm w-full mx-auto p-6 sm:p-8 rounded-lg shadow-sm">
+            <div className="text-center mb-6">
+                <h2 className="text-2xl font-bold text-white tracking-tight mb-1">Welcome Back</h2>
+                <p className="text-slate-400 text-sm">Sign in to manage your squad</p>
+            </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="space-y-2">
-                    <label className="text-sm font-bold text-emerald-900 uppercase tracking-wide ml-1">Email</label>
-                    <div className="relative group">
-                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-emerald-600">
-                            <EnvelopeIcon className="w-5 h-5" />
-                        </div>
-                        <input
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            className="w-full pl-12 pr-4 py-4 rounded-2xl glass-input bg-white/40 border border-white/50 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 text-emerald-900 font-bold placeholder:text-emerald-900/40 transition-all duration-300"
-                            placeholder="manager@elevenlineup.com"
-                            required
-                        />
-                    </div>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                <div>
+                    <label className="label-dark">Email</label>
+                    <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="w-full input-dark"
+                        placeholder="manager@elevenlineup.com"
+                        required
+                        disabled={isLoading}
+                        autoComplete="email"
+                    />
                 </div>
 
-                <div className="space-y-2">
-                    <label className="text-sm font-bold text-emerald-900 uppercase tracking-wide ml-1">Password</label>
-                    <div className="relative group">
-                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-emerald-600">
-                            <LockClosedIcon className="w-5 h-5" />
-                        </div>
+                <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                        <label className="label-dark !mb-0">Password</label>
+                        <Link
+                            href="/auth/forgot-password"
+                            className="text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
+                        >
+                            Forgot password?
+                        </Link>
+                    </div>
+                    <div className="relative">
                         <input
                             type={showPassword ? 'text' : 'password'}
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className="w-full pl-12 pr-12 py-4 rounded-2xl glass-input bg-white/40 border border-white/50 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 text-emerald-900 font-bold placeholder:text-emerald-900/40 transition-all duration-300"
+                            className="w-full input-dark pr-10"
                             placeholder="••••••••"
                             required
+                            disabled={isLoading}
+                            autoComplete="current-password"
                         />
                         <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute inset-y-0 right-0 pr-4 flex items-center text-emerald-600 hover:text-emerald-800 focus:outline-none"
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white transition-colors cursor-pointer"
                         >
-                            {showPassword ? (
-                                <EyeSlashIcon className="w-5 h-5" />
-                            ) : (
-                                <EyeIcon className="w-5 h-5" />
-                            )}
+                            {showPassword ? <EyeSlashIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
                         </button>
                     </div>
                 </div>
 
                 {error && (
-                    <div className="p-4 rounded-xl bg-red-100/80 border-2 border-red-500/20 text-red-900 font-bold text-center text-sm shadow-inner flex items-center justify-center gap-2">
-                        <ExclamationTriangleIcon className="w-5 h-5" />
+                    <div className="p-3 rounded-md bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-medium">
                         {error instanceof Error ? error.message : 'Login failed'}
                     </div>
                 )}
@@ -79,22 +79,22 @@ export default function LoginForm() {
                 <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-4 rounded-2xl glass-button text-lg disabled:opacity-70 disabled:cursor-not-allowed hover:scale-[1.02] active:scale-[0.98] shadow-emerald-900/10 hover:shadow-emerald-900/20"
+                    className="btn-primary-green w-full mt-1 disabled:opacity-50 cursor-pointer"
                 >
                     {isLoading ? (
-                        <span className="flex items-center justify-center gap-2">
-                            <ArrowPathIcon className="animate-spin h-5 w-5 text-emerald-900" />
+                        <span className="inline-flex items-center gap-2">
+                            <ArrowPathIcon className="animate-spin h-4 w-4 text-white" />
                             Signing In...
                         </span>
                     ) : 'Sign In'}
                 </button>
             </form>
 
-            <div className="mt-8 text-center">
-                <p className="text-emerald-900 font-medium">
-                    Don't have an account?{' '}
-                    <Link href="/register" className="font-extrabold underline decoration-2 underline-offset-4 hover:text-white transition-colors">
-                        Register Here
+            <div className="mt-6 pt-5 border-t border-slate-800 text-center">
+                <p className="text-slate-400 text-xs sm:text-sm">
+                    Don&apos;t have an account?{' '}
+                    <Link href="/register" className="text-emerald-400 font-semibold hover:text-emerald-300 transition-colors">
+                        Register here
                     </Link>
                 </p>
             </div>

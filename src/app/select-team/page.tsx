@@ -1,16 +1,21 @@
-
 import TeamSelection from '@/features/team/components/TeamSelection';
 import Link from 'next/link';
-import { ArrowLeftIcon } from '@heroicons/react/24/solid';
+import { ChevronLeftIcon } from '@heroicons/react/24/outline';
 
 export default function SelectTeamPage() {
     return (
-        <main className="min-h-screen flex flex-col items-center justify-center p-4 relative">
-            <div className="absolute top-8 left-8 z-10">
-                <Link href="/" className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/20 hover:bg-white/30 text-emerald-900 font-bold transition-all backdrop-blur-sm">
-                    <ArrowLeftIcon className="w-5 h-5" />
-                    <span>Home</span>
+        <main className="min-h-screen flex flex-col items-center p-4 md:p-8 bg-slate-950 text-white">
+            <div className="w-full max-w-6xl mb-6 flex items-center justify-between">
+                <Link
+                    href="/dashboard"
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 font-medium transition-colors border border-slate-800 text-xs"
+                >
+                    <ChevronLeftIcon className="w-4 h-4 text-emerald-400" />
+                    <span>Dashboard</span>
                 </Link>
+                <span className="font-brand font-extrabold text-white text-base tracking-tight">
+                    ELEVEN <span className="text-emerald-400">LINEUP</span>
+                </span>
             </div>
 
             <TeamSelection />

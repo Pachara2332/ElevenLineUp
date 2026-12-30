@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { FORMATION_CATEGORIES } from "../stores/useLineupStore";
+import { XMarkIcon, CheckIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 
 interface FormationSelectorProps {
@@ -9,12 +10,6 @@ interface FormationSelectorProps {
   onSelect: (formation: string) => void;
   onClose: () => void;
 }
-
-const categoryColors = {
-  "3 กองหลัง": "from-amber-500 to-orange-600",
-  "4 กองหลัง": "from-emerald-500 to-teal-600",
-  "5 กองหลัง": "from-blue-500 to-indigo-600",
-};
 
 export const FormationSelector: React.FC<FormationSelectorProps> = ({
   currentFormation,
@@ -29,43 +24,47 @@ export const FormationSelector: React.FC<FormationSelectorProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 bg-slate-950/80 flex items-center justify-center z-50 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-xl shadow-md overflow-hidden"
+      >
         {/* Header */}
-        <div className="bg-gradient-to-r from-emerald-600 to-teal-600 p-6 text-white">
-          <div className="flex justify-between items-center">
-            <div>
-              <h2 className="text-2xl font-bold">เลือกแผนการเล่น</h2>
-              <p className="text-emerald-100 text-sm mt-1">
-                แผนปัจจุบัน:{" "}
-                <span className="font-bold">{currentFormation}</span>
-              </p>
-            </div>
-            <button
-              onClick={onClose}
-              className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition"
-            >
-              ✕
-            </button>
+        <div className="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+          <div>
+            <h2 className="text-lg font-bold text-white">เลือกแผนการเล่น</h2>
+            <p className="text-slate-400 text-xs mt-0.5">
+              แผนปัจจุบัน: <span className="font-semibold text-emerald-400">{currentFormation}</span>
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close formation selector"
+            className="w-9 h-9 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <XMarkIcon className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Category Tabs */}
-        <div className="flex border-b border-gray-200">
+        <div className="flex border-b border-slate-800 bg-slate-950/50">
           {Object.keys(FORMATION_CATEGORIES).map((category) => (
             <button
+              type="button"
               key={category}
               onClick={() => setSelectedCategory(category)}
               className={clsx(
-                "flex-1 py-4 px-4 font-bold text-sm transition-all relative",
+                "flex-1 py-3 px-4 font-semibold text-xs transition-colors relative cursor-pointer",
                 selectedCategory === category
-                  ? "text-emerald-700 bg-emerald-50"
-                  : "text-gray-500 hover:text-gray-700 hover:bg-gray-50",
+                  ? "text-emerald-400 bg-slate-900"
+                  : "text-slate-400 hover:text-white",
               )}
             >
               {category}
               {selectedCategory === category && (
-                <div className="absolute bottom-0 left-0 right-0 h-1 bg-emerald-600 rounded-t-full" />
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-500" />
               )}
             </button>
           ))}
@@ -73,32 +72,43 @@ export const FormationSelector: React.FC<FormationSelectorProps> = ({
 
         {/* Formation Grid */}
         <div className="p-6 max-h-[50vh] overflow-y-auto">
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
             {FORMATION_CATEGORIES[
               selectedCategory as keyof typeof FORMATION_CATEGORIES
-            ].map((formation) => (
-              <button
-                key={formation}
-                onClick={() => handleSelect(formation)}
-                className={clsx(
-                  "relative p-4 rounded-2xl border-2 font-bold text-center transition-all hover:scale-105",
-                  currentFormation === formation
-                    ? `bg-gradient-to-br ${categoryColors[selectedCategory as keyof typeof categoryColors]} text-white border-transparent shadow-lg`
-                    : "bg-gray-50 text-gray-700 border-gray-200 hover:border-emerald-400 hover:bg-emerald-50",
-                )}
-              >
-                <span className="text-lg">{formation}</span>
-                {currentFormation === formation && (
-                  <span className="absolute top-1 right-1 text-xs">✓</span>
-                )}
-              </button>
-            ))}
+            ].map((formation) => {
+              const isSelected = currentFormation === formation;
+              return (
+                <button
+                  type="button"
+                  key={formation}
+                  onClick={() => handleSelect(formation)}
+                  className={clsx(
+                    "relative py-3.5 px-3 rounded-md border font-semibold text-sm text-center transition-colors cursor-pointer",
+                    isSelected
+                      ? "bg-emerald-600 text-white border-emerald-500"
+                      : "bg-slate-950/70 text-slate-200 border-slate-800 hover:border-slate-700 hover:bg-slate-800",
+                  )}
+                >
+                  <span>{formation}</span>
+                  {isSelected && (
+                    <CheckIcon className="w-3.5 h-3.5 absolute top-1.5 right-1.5" />
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Footer */}
-        <div className="bg-gray-50 px-6 py-4 text-center text-sm text-gray-500">
-          คลิกที่แผนเพื่อเลือก • ตำแหน่งจะเปลี่ยนแบบ smooth
+        <div className="bg-slate-950/60 border-t border-slate-800 px-6 py-3 flex items-center justify-between gap-4">
+          <span className="text-xs text-slate-400">คลิกที่แผนเพื่อใช้งานทันที</span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer"
+          >
+            ปิด
+          </button>
         </div>
       </div>
     </div>

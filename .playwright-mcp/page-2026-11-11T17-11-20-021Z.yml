@@ -1,0 +1,66 @@
+- generic [active] [ref=f8e1]:
+  - main [ref=f8e3]:
+    - generic [ref=f8e4]:
+      - generic [ref=f8e6]:
+        - button "Training Ground" [ref=f8e7]
+        - generic [ref=f8e11]: IMMACULATE GRID
+      - generic [ref=f8e12]:
+        - generic [ref=f8e13]:
+          - generic [ref=f8e14]:
+            - heading "TACTICAL 3×3 GRID" [level=1] [ref=f8e19]
+            - paragraph [ref=f8e20]: Select a cell and pick a player matching both row and column criteria.
+          - generic [ref=f8e21]:
+            - generic [ref=f8e25]:
+              - generic [ref=f8e26]: "9"
+              - generic [ref=f8e27]: Lives
+            - generic [ref=f8e31]:
+              - generic [ref=f8e32]: 0/9
+              - generic [ref=f8e33]: Cleared
+        - generic [ref=f8e35]:
+          - generic [ref=f8e36]: TACTICS
+          - generic [ref=f8e38]:
+            - generic [ref=f8e39]: NATION
+            - generic [ref=f8e40]: France
+          - generic [ref=f8e41]:
+            - generic [ref=f8e42]: TEAM
+            - generic [ref=f8e43]: Arsenal
+          - generic [ref=f8e44]:
+            - generic [ref=f8e45]: NATION
+            - generic [ref=f8e46]: Spain
+          - generic [ref=f8e47]:
+            - generic [ref=f8e48]: TEAM
+            - generic [ref=f8e49]: Man Utd
+          - generic [ref=f8e51] [cursor=pointer]:
+            - generic [ref=f8e52]: +
+            - generic [ref=f8e53]: Select
+          - generic [ref=f8e55] [cursor=pointer]:
+            - generic [ref=f8e56]: +
+            - generic [ref=f8e57]: Select
+          - generic [ref=f8e59] [cursor=pointer]:
+            - generic [ref=f8e60]: +
+            - generic [ref=f8e61]: Select
+          - generic [ref=f8e62]:
+            - generic [ref=f8e63]: NATION
+            - generic [ref=f8e64]: Brazil
+          - generic [ref=f8e66] [cursor=pointer]:
+            - generic [ref=f8e67]: +
+            - generic [ref=f8e68]: Select
+          - generic [ref=f8e70] [cursor=pointer]:
+            - generic [ref=f8e71]: +
+            - generic [ref=f8e72]: Select
+          - generic [ref=f8e74] [cursor=pointer]:
+            - generic [ref=f8e75]: +
+            - generic [ref=f8e76]: Select
+          - generic [ref=f8e77]:
+            - generic [ref=f8e78]: TEAM
+            - generic [ref=f8e79]: Real Madrid
+          - generic [ref=f8e81] [cursor=pointer]:
+            - generic [ref=f8e82]: +
+            - generic [ref=f8e83]: Select
+          - generic [ref=f8e85] [cursor=pointer]:
+            - generic [ref=f8e86]: +
+            - generic [ref=f8e87]: Select
+          - generic [ref=f8e89] [cursor=pointer]:
+            - generic [ref=f8e90]: +
+            - generic [ref=f8e91]: Select
+  - alert [ref=f8e92]

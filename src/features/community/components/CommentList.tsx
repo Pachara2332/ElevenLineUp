@@ -35,17 +35,17 @@ export default function CommentList({ comments }: Props) {
             </div>
           )}
 
-          <div className="bg-white border border-emerald-100 rounded-2xl px-4 py-3 shadow-sm flex-1">
+          <div className="bg-slate-900/90 border border-white/10 rounded-2xl px-4 py-3 shadow-sm flex-1">
             <div className="flex items-center justify-between">
-              <Link href={`/u/${c.user.username || 'unknown'}`} className="font-semibold text-emerald-900 hover:text-emerald-700 hover:underline">
+              <Link href={`/u/${c.user.username || 'unknown'}`} className="font-semibold text-xs text-white hover:text-emerald-400 hover:underline">
                 {c.user.name}
               </Link>
-              <div className="text-xs text-emerald-900/50">
+              <div className="text-[10px] text-slate-400">
                 {formatDistanceToNow(new Date(c.createdAt), { addSuffix: true })}
               </div>
             </div>
 
-            <p className="text-black-800 mt-1">{c.text}</p>
+            <p className="text-slate-200 text-xs mt-1 leading-relaxed">{c.text}</p>
           </div>
 
         </div>

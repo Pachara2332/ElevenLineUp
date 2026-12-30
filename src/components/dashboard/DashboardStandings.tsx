@@ -1,10 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import {
-  InformationCircleIcon,
-  ChevronDownIcon,
-} from "@heroicons/react/24/outline";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useLanguage } from "@/contexts/LanguageContext";
 import translationsEn from "@/locales/en.json";
 import translationsTh from "@/locales/th.json";
@@ -55,7 +52,6 @@ const LEAGUES = [
     name: "Brasileirão",
     icon: "https://i.logos-download.com/114216/31028-s1280-9cc3f76b95e6105e2872252ef695dfa1.avif/Brasileir%C3%A3o_Logo_2024_Betano-s1280.avif",
   },
-
 ];
 
 export default function DashboardStandings() {
@@ -64,42 +60,40 @@ export default function DashboardStandings() {
   const [league, setLeague] = useState("PL");
   const [standings, setStandings] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const visibleLeagues = LEAGUES.filter(
-    (l) => !["CL", "EC", "WC"].includes(l.id),
-  );
-  const selectedLeague =
-    visibleLeagues.find((l) => l.id === league) || visibleLeagues[0];
+  const visibleLeagues = LEAGUES.filter((l) => !["CL", "EC", "WC"].includes(l.id));
+  const selectedLeague = visibleLeagues.find((l) => l.id === league) || visibleLeagues[0];
+
+  const fetchStandings = async (leagueId: string) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/standings?league=${leagueId}`);
+      if (!res.ok) throw new Error("Unable to load league standings right now.");
+      const json = await res.json();
+      if (json.data?.standings?.[0]?.table) {
+        setStandings(json.data.standings[0].table);
+      } else {
+        setStandings([]);
+      }
+    } catch {
+      setError("Could not load standings. Please try again.");
+      setStandings([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchStandings = async () => {
-      setIsLoading(true);
-      try {
-        const res = await fetch(`/api/standings?league=${league}`);
-        const json = await res.json();
-        if (json.data?.standings?.[0]?.table) {
-          setStandings(json.data.standings[0].table);
-        } else {
-          setStandings([]);
-        }
-      } catch (error) {
-        console.error("Failed to fetch standings:", error);
-        setStandings([]);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchStandings();
+    fetchStandings(league);
   }, [league]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsDropdownOpen(false);
       }
     };
@@ -108,50 +102,45 @@ export default function DashboardStandings() {
   }, []);
 
   return (
-    <div className="glass-panel overflow-hidden rounded-[10px] shadow-sm border border-slate-200 bg-white/50">
-      <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div>
-            <h2 className="text-xl font-bold text-slate-900 leading-none">
-              {t.dashboard.standings.title}
-            </h2>
-            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1.5 flex items-center gap-1.5">
-              {t.dashboard.standings.season}{" "}
-              <InformationCircleIcon className="w-3 h-3 text-slate-300" />
-            </p>
-          </div>
+    <section className="bg-slate-900 border border-slate-800 rounded-lg shadow-sm overflow-hidden">
+      <div className="px-5 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-white leading-tight">
+            {t.dashboard.standings.title}
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            {t.dashboard.standings.season}
+          </p>
         </div>
 
         <div className="relative" ref={dropdownRef}>
           <button
+            type="button"
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            className="flex items-center gap-3 bg-white border border-slate-200 text-slate-800 text-xs font-bold rounded-lg px-4 py-2.5 transition-all hover:border-slate-300 shadow-sm active:scale-95"
+            className="flex items-center gap-2.5 bg-slate-950 border border-slate-700 text-slate-100 text-xs font-semibold rounded-md px-3 py-2 min-h-[38px] hover:border-slate-600 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
-            <img
-              src={selectedLeague.icon}
-              alt=""
-              className="w-5 h-5 object-contain"
-            />
-            <span className="min-w-[120px] text-left">
-              {selectedLeague.name}
-            </span>
+            <img src={selectedLeague.icon} alt="" className="w-4 h-4 object-contain" />
+            <span className="min-w-[110px] text-left">{selectedLeague.name}</span>
             <ChevronDownIcon
               className={`w-4 h-4 text-slate-400 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`}
             />
           </button>
 
           {isDropdownOpen && (
-            <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-[10px] shadow-xl z-50 py-2 max-h-[400px] overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="absolute right-0 mt-1.5 w-60 bg-slate-900 border border-slate-700 rounded-lg shadow-md z-50 py-1 max-h-80 overflow-y-auto">
               {visibleLeagues.map((l) => (
                 <button
+                  type="button"
                   key={l.id}
                   onClick={() => {
                     setLeague(l.id);
                     setIsDropdownOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold transition-colors hover:bg-slate-50 ${league === l.id ? "bg-emerald-50 text-emerald-700" : "text-slate-600"}`}
+                  className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-slate-800 cursor-pointer ${
+                    league === l.id ? "bg-emerald-500/10 text-emerald-400 font-semibold" : "text-slate-300"
+                  }`}
                 >
-                  <img src={l.icon} alt="" className="w-6 h-6 object-contain" />
+                  <img src={l.icon} alt="" className="w-4 h-4 object-contain" />
                   <span>{l.name}</span>
                 </button>
               ))}
@@ -162,109 +151,113 @@ export default function DashboardStandings() {
 
       <div className="overflow-x-auto">
         {isLoading ? (
-          <div className="p-5 space-y-4">
+          <div className="p-5 space-y-3">
             {[...Array(8)].map((_, i) => (
-              <div key={i} className="flex gap-4 animate-pulse px-2">
-                <div className="h-5 bg-slate-100 rounded-lg w-8"></div>
-                <div className="h-5 bg-slate-100 rounded-lg flex-1"></div>
-                <div className="h-5 bg-slate-100 rounded-lg w-24"></div>
+              <div key={i} className="flex gap-3 animate-pulse">
+                <div className="h-5 bg-slate-800 rounded w-8" />
+                <div className="h-5 bg-slate-800 rounded flex-1" />
+                <div className="h-5 bg-slate-800 rounded w-20" />
               </div>
             ))}
           </div>
+        ) : error ? (
+          <div className="p-8 text-center space-y-3">
+            <p className="text-sm text-rose-400">{error}</p>
+            <button
+              type="button"
+              onClick={() => fetchStandings(league)}
+              className="px-4 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition-colors cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
         ) : (
-          <table className="w-full text-sm text-left border-collapse">
-            <thead className="text-[10px] text-slate-500 font-bold uppercase tracking-wider bg-slate-50/50">
+          <table className="w-full text-sm border-collapse">
+            <thead className="text-xs text-slate-400 font-semibold bg-slate-950/60 border-b border-slate-800">
               <tr>
-                <th className="px-4 py-3 text-center w-14">
+                <th className="px-4 py-3 text-center w-12">
                   {t.dashboard.standings.columns.position}
                 </th>
-                <th className="px-4 py-3">
+                <th className="px-4 py-3 text-left">
                   {t.dashboard.standings.columns.club}
                 </th>
-                <th className="px-3 py-3 text-center">
+                <th className="px-3 py-3 text-right">
                   {t.dashboard.standings.columns.played}
                 </th>
-                <th className="px-3 py-3 text-center">
+                <th className="px-3 py-3 text-right">
                   {t.dashboard.standings.columns.won}
                 </th>
-                <th className="px-3 py-3 text-center">
+                <th className="px-3 py-3 text-right">
                   {t.dashboard.standings.columns.drawn}
                 </th>
-                <th className="px-3 py-3 text-center">
+                <th className="px-3 py-3 text-right">
                   {t.dashboard.standings.columns.lost}
                 </th>
-                <th className="px-3 py-3 text-center">
+                <th className="px-3 py-3 text-right">
                   {t.dashboard.standings.columns.goal_difference}
                 </th>
-                <th className="px-4 py-3 text-center">
+                <th className="px-4 py-3 text-right">
                   {t.dashboard.standings.columns.points}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-800/80">
               {standings.length > 0 ? (
                 standings.map((team: any) => (
                   <tr
                     key={team.team.id}
-                    className="hover:bg-slate-50 transition-colors group cursor-default"
+                    className="hover:bg-slate-800/40 transition-colors"
                   >
-                    <td className="px-4 py-3">
-                      <div
-                        className={`mx-auto w-6 h-6 flex items-center justify-center rounded text-[10px] font-bold ${
+                    <td className="px-4 py-2.5 text-center">
+                      <span
+                        className={`inline-flex items-center justify-center w-6 h-6 rounded text-xs font-bold tabular-nums ${
                           team.position <= 4
-                            ? "bg-emerald-100 text-emerald-700"
+                            ? "bg-emerald-500/15 text-emerald-400"
                             : team.position >= 18
-                              ? "bg-red-50 text-red-600"
-                              : "bg-slate-50 text-slate-500"
+                              ? "bg-rose-500/15 text-rose-400"
+                              : "text-slate-400"
                         }`}
                       >
                         {team.position}
-                      </div>
+                      </span>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
+                    <td className="px-4 py-2.5 text-left">
+                      <div className="flex items-center gap-2.5">
                         {team.team.crest && (
                           <img
                             src={team.team.crest}
                             alt=""
-                            className="w-5 h-5 object-contain"
+                            className="w-5 h-5 object-contain shrink-0"
                           />
                         )}
-                        <div className="font-bold text-slate-700 truncate max-w-[150px]">
+                        <span className="font-medium text-slate-100 truncate max-w-[160px]">
                           {team.team.shortName || team.team.name}
-                        </div>
+                        </span>
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-center font-medium text-slate-400">
+                    <td className="px-3 py-2.5 text-right text-slate-400 tabular-nums">
                       {team.playedGames}
                     </td>
-                    <td className="px-3 py-3 text-center font-medium text-slate-400">
+                    <td className="px-3 py-2.5 text-right text-slate-400 tabular-nums">
                       {team.won}
                     </td>
-                    <td className="px-3 py-3 text-center font-medium text-slate-400">
+                    <td className="px-3 py-2.5 text-right text-slate-400 tabular-nums">
                       {team.draw}
                     </td>
-                    <td className="px-3 py-3 text-center font-medium text-slate-400">
+                    <td className="px-3 py-2.5 text-right text-slate-400 tabular-nums">
                       {team.lost}
                     </td>
-                    <td className="px-3 py-3 text-center font-bold text-slate-500">
-                      {team.goalDifference > 0
-                        ? `+${team.goalDifference}`
-                        : team.goalDifference}
+                    <td className="px-3 py-2.5 text-right font-medium text-slate-300 tabular-nums">
+                      {team.goalDifference > 0 ? `+${team.goalDifference}` : team.goalDifference}
                     </td>
-                    <td className="px-4 py-3 text-center">
-                      <span className="font-bold text-slate-800 tabular-nums">
-                        {team.points}
-                      </span>
+                    <td className="px-4 py-2.5 text-right font-bold text-emerald-400 tabular-nums">
+                      {team.points}
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td
-                    colSpan={8}
-                    className="p-10 text-center text-slate-400 font-medium"
-                  >
+                  <td colSpan={8} className="p-10 text-center text-slate-400 text-sm">
                     {t.dashboard.standings.empty}
                   </td>
                 </tr>
@@ -273,7 +266,6 @@ export default function DashboardStandings() {
           </table>
         )}
       </div>
-
-    </div>
+    </section>
   );
 }

@@ -1,38 +1,40 @@
 'use client';
 
-import React from 'react';
-import { useLanguage } from '@/contexts/LanguageContext';
+import Link from 'next/link';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
+import ThemeSwitcher from '@/components/ThemeSwitcher';
 
 export default function LandingNavbar() {
     const { user } = useAuth();
-    const { t } = useLanguage();
 
     if (!user) {
         return (
-            <div className="fixed top-8 right-8 z-[100]">
+            <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 flex items-center gap-2">
+                <ThemeSwitcher />
                 <LanguageSwitcher />
             </div>
         );
     }
 
     return (
-        <nav className="fixed top-0 left-0 right-0 z-[100] px-6 py-4 flex items-center justify-end max-w-7xl mx-auto w-full">
-            {/* Right Side */}
-            <div className="flex items-center gap-6">
+        <nav className="fixed top-0 left-0 right-0 z-50 px-6 py-4 flex items-center justify-end max-w-7xl mx-auto w-full">
+            <div className="flex items-center gap-3">
+                <ThemeSwitcher />
                 <LanguageSwitcher />
-
-                {/* Profile Avatar */}
-                <div className="w-10 h-10 rounded-full border-2 border-[#10b981] overflow-hidden bg-black/40 flex items-center justify-center cursor-pointer hover:scale-105 transition-transform">
-                    {user?.avatar ? (
-                        <img src={user.avatar} alt="User" className="w-full h-full object-cover" />
+                <Link
+                    href="/dashboard"
+                    aria-label="Go to dashboard"
+                    className="w-10 h-10 rounded-full border border-emerald-500/60 overflow-hidden bg-slate-900 flex items-center justify-center hover:border-emerald-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                >
+                    {user.avatar ? (
+                        <img src={user.avatar} alt={user.name || 'User'} className="w-full h-full object-cover" />
                     ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-[#10b981] to-emerald-900 flex items-center justify-center text-white text-xs font-bold">
-                            {user?.name?.charAt(0) || 'U'}
-                        </div>
+                        <span className="text-emerald-400 text-sm font-bold">
+                            {user.name?.charAt(0)?.toUpperCase() || 'U'}
+                        </span>
                     )}
-                </div>
+                </Link>
             </div>
         </nav>
     );

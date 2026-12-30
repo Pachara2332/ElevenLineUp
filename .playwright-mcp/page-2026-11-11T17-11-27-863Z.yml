@@ -1,0 +1,46 @@
+- generic [active] [ref=f9e1]:
+  - main [ref=f9e3]:
+    - generic [ref=f9e4]:
+      - generic [ref=f9e6]:
+        - button "Training Ground" [ref=f9e7]
+        - generic [ref=f9e11]: MISSING XI
+      - generic [ref=f9e12]:
+        - generic [ref=f9e13]:
+          - generic [ref=f9e14]:
+            - generic [ref=f9e15]: Historic Champions Match
+            - heading "Real Madrid" [level=1] [ref=f9e18]
+            - paragraph [ref=f9e19]: "2016/17 UEFA Champions League Final • Formation: 4-3-3"
+          - generic [ref=f9e21]:
+            - generic [ref=f9e22]:
+              - text: "0"
+              - generic [ref=f9e23]: /3
+            - generic [ref=f9e24]: Discovered
+        - generic [ref=f9e26]:
+          - generic [ref=f9e30] [cursor=pointer]:
+            - generic [ref=f9e31]: K
+            - generic [ref=f9e32]: Navas
+          - generic [ref=f9e34] [cursor=pointer]:
+            - generic [ref=f9e35]: D
+            - generic [ref=f9e36]: Carvajal
+          - generic [ref=f9e38] [cursor=pointer]:
+            - generic [ref=f9e39]: R
+            - generic [ref=f9e40]: Varane
+          - generic [ref=f9e41] [cursor=pointer]: "?"
+          - generic [ref=f9e45] [cursor=pointer]:
+            - generic [ref=f9e46]: M
+            - generic [ref=f9e47]: Marcelo
+          - generic [ref=f9e48] [cursor=pointer]: "?"
+          - generic [ref=f9e52] [cursor=pointer]:
+            - generic [ref=f9e53]: L
+            - generic [ref=f9e54]: Modrić
+          - generic [ref=f9e56] [cursor=pointer]:
+            - generic [ref=f9e57]: T
+            - generic [ref=f9e58]: Kroos
+          - generic [ref=f9e60] [cursor=pointer]:
+            - generic [ref=f9e61]: I
+            - generic [ref=f9e62]: Isco
+          - generic [ref=f9e63] [cursor=pointer]: "?"
+          - generic [ref=f9e67] [cursor=pointer]:
+            - generic [ref=f9e68]: C
+            - generic [ref=f9e69]: Ronaldo
+  - alert [ref=f9e70]

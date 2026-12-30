@@ -4,7 +4,9 @@ import { StaticPitch } from "@/components/lineup/StaticPitch";
 import { ShareButton } from "@/components/lineup/ShareButton";
 import Link from "next/link";
 import { Metadata } from "next";
-import { HeartIcon } from "@heroicons/react/24/solid";
+import { HeartIcon, LockClosedIcon } from "@heroicons/react/24/outline";
+
+export const dynamic = "force-dynamic";
 
 interface LineupPageProps {
     params: Promise<{ slug: string }>;
@@ -13,42 +15,38 @@ interface LineupPageProps {
 export async function generateMetadata({ params }: LineupPageProps): Promise<Metadata> {
     const { slug } = await params;
 
-    const lineup = await prisma.lineup.findUnique({
-        where: { slug },
-        include: {
-            team: { select: { name: true } },
-            user: { select: { name: true, username: true } },
-            slots: true,
-        },
-    });
+    let lineup: any = null;
+    try {
+        lineup = await prisma.lineup.findUnique({
+            where: { slug },
+            include: {
+                team: { select: { name: true } },
+                user: { select: { name: true, username: true } },
+                slots: true,
+            },
+        });
+    } catch {
+        return { title: "Squad Lineup | ElevenLineUp" };
+    }
 
     if (!lineup) return {};
 
     const playerNames = lineup.slots
-        .map(s => s.playerName)
+        .map((s: any) => s.playerName)
         .filter(Boolean)
         .slice(0, 3)
         .join(", ");
 
     const title = `${lineup.team?.name || lineup.name} ${lineup.formation} Lineup`;
-    const description = `Check out this ${lineup.formation} lineup featuring ${playerNames}${playerNames ? " and more" : ""
-        }, created by ${lineup.user.name}.`;
+    const description = `Check out this ${lineup.formation} lineup featuring ${playerNames}${playerNames ? " and more" : ""}, created by ${lineup.user.name}.`;
 
     return {
         title,
         description,
-        keywords: [`${lineup.team?.name || lineup.name} ${lineup.formation} lineup`, `Best ${lineup.team?.name || 'Football'} XI`, `Premier League ${lineup.formation}`],
         openGraph: {
             title,
             description,
-            images: [
-                {
-                    url: `/api/og/lineup/${lineup.slug}`,
-                    width: 1200,
-                    height: 630,
-                    alt: `${lineup.name} Lineup Image`,
-                },
-            ],
+            images: [{ url: `/api/og/lineup/${lineup.slug}`, width: 1200, height: 630, alt: `${lineup.name} Lineup Image` }],
         },
         twitter: {
             card: "summary_large_image",
@@ -62,39 +60,40 @@ export async function generateMetadata({ params }: LineupPageProps): Promise<Met
 export default async function PublicLineupPage({ params }: LineupPageProps) {
     const { slug } = await params;
 
-    const lineup = await prisma.lineup.findUnique({
-        where: { slug },
-        include: {
-            slots: true,
-            team: true,
-            user: {
-                select: {
-                    name: true,
-                    username: true,
-                    avatar: true,
-                    userId: true,
+    let lineup: any = null;
+    try {
+        lineup = await prisma.lineup.findUnique({
+            where: { slug },
+            include: {
+                slots: true,
+                team: true,
+                user: {
+                    select: { name: true, username: true, avatar: true, userId: true },
                 },
+                _count: { select: { likes: true } },
             },
-            _count: {
-                select: { likes: true },
-            },
-        },
-    });
+        });
+    } catch {
+        lineup = null;
+    }
 
     if (!lineup) {
         notFound();
     }
 
-    const isPublic = lineup.isPublic;
-
-    if (!isPublic) {
+    if (!lineup.isPublic) {
         return (
             <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
-                <div className="text-center space-y-4">
-                    <div className="text-4xl">🔒</div>
-                    <h1 className="text-2xl font-bold text-white">Private Lineup</h1>
-                    <p className="text-slate-400">This lineup is set to private by its creator.</p>
-                    <Link href="/" className="inline-block px-4 py-2 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-500 transition">
+                <div className="bg-slate-900 border border-slate-800 rounded-lg p-8 text-center space-y-4 max-w-sm w-full">
+                    <div className="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center mx-auto text-slate-300">
+                        <LockClosedIcon className="w-6 h-6" />
+                    </div>
+                    <h1 className="text-xl font-bold text-white">Private Lineup</h1>
+                    <p className="text-sm text-slate-400">This lineup is set to private by its creator.</p>
+                    <Link
+                        href="/"
+                        className="inline-flex items-center justify-center min-h-[42px] px-5 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-md hover:bg-emerald-500 transition-colors"
+                    >
                         Go Home
                     </Link>
                 </div>
@@ -102,84 +101,72 @@ export default async function PublicLineupPage({ params }: LineupPageProps) {
         );
     }
 
-    // Pre-sort slots for consistent rendering
-    const sortedSlots = [...lineup.slots].sort((a, b) => {
-        // Basic y-axis sort to place GK first, attackers last
-        return b.y - a.y;
-    });
+    const sortedSlots = [...lineup.slots].sort((a: any, b: any) => b.y - a.y);
 
     return (
         <div className="min-h-screen bg-slate-950 text-white">
-            {/* Header section */}
-            <div className="bg-slate-900 border-b border-slate-800 pt-20 pb-10 px-4">
-                <div className="max-w-4xl mx-auto flex flex-col items-center text-center space-y-6">
-
+            <div className="bg-slate-900 border-b border-slate-800 py-10 px-4">
+                <div className="max-w-4xl mx-auto flex flex-col items-center text-center space-y-5">
                     <div className="flex items-center gap-4">
                         {lineup.team && (
                             <img
                                 src={lineup.team.logo}
                                 alt={lineup.team.name}
-                                className="w-16 h-16 rounded-full bg-white p-1"
+                                className="w-14 h-14 object-contain shrink-0"
                             />
                         )}
                         <div className="text-left">
-                            <h1 className="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">
+                            <h1 className="text-2xl md:text-4xl font-bold text-white tracking-tight">
                                 {lineup.name}
                             </h1>
-                            <div className="flex items-center gap-3 mt-2 text-slate-300">
-                                <span className="bg-emerald-500/20 text-emerald-400 font-mono px-3 py-1 rounded-full text-sm font-bold border border-emerald-500/30">
+                            <div className="flex items-center gap-2.5 mt-1.5 text-slate-300">
+                                <span className="bg-emerald-500/15 text-emerald-400 px-2.5 py-0.5 rounded-full text-xs font-semibold border border-emerald-500/25">
                                     {lineup.formation}
                                 </span>
-                                <span className="text-sm font-medium">
-                                    {lineup.team?.name}
-                                </span>
+                                <span className="text-sm text-slate-400">{lineup.team?.name}</span>
                             </div>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3 bg-slate-800/50 px-4 py-2 rounded-2xl border border-slate-700/50">
+                    <div className="flex items-center gap-3 bg-slate-950 px-4 py-2 rounded-lg border border-slate-800">
                         {lineup.user.avatar ? (
-                            <img src={lineup.user.avatar} className="w-8 h-8 rounded-full border border-slate-600" alt={lineup.user.name} />
+                            <img src={lineup.user.avatar} className="w-7 h-7 rounded-full border border-slate-700" alt={lineup.user.name} />
                         ) : (
-                            <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center font-bold text-sm">
-                                {lineup.user.name.charAt(0)}
+                            <div className="w-7 h-7 rounded-full bg-slate-800 flex items-center justify-center font-bold text-xs text-emerald-400">
+                                {lineup.user.name.charAt(0).toUpperCase()}
                             </div>
                         )}
-                        <div className="text-sm">
+                        <div className="text-xs">
                             <span className="text-slate-400">Created by </span>
                             <Link
                                 href={`/u/${lineup.user.username || lineup.user.userId}`}
-                                className="font-bold text-white hover:text-emerald-400 transition"
+                                className="font-semibold text-white hover:text-emerald-400 transition-colors"
                             >
                                 {lineup.user.name}
                             </Link>
                         </div>
-                        <div className="w-1 h-1 rounded-full bg-slate-600 mx-2" />
-                        <div className="flex items-center gap-1 text-pink-400">
-                            <HeartIcon className="w-4 h-4 text-pink-500" />
-                            <span className="font-bold">{lineup._count.likes}</span>
+                        <span className="text-slate-700">|</span>
+                        <div className="flex items-center gap-1 text-slate-300 text-xs">
+                            <HeartIcon className="w-4 h-4 text-emerald-400" />
+                            <span className="font-semibold tabular-nums">{lineup._count.likes}</span>
                         </div>
                     </div>
-
                 </div>
             </div>
 
-            {/* Pitch section */}
-            <div className="max-w-4xl mx-auto px-4 py-12">
+            <div className="max-w-4xl mx-auto px-4 py-10">
                 <StaticPitch slots={sortedSlots} />
 
-                {/* Action Buttons */}
-                <div className="mt-12 flex justify-center gap-4">
+                <div className="mt-10 flex justify-center gap-3">
                     <Link
-                        href="/dashboard/lineup-builder"
-                        className="px-6 py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-500 transition shadow-lg shadow-emerald-500/20 active:scale-95"
+                        href="/dashboard/create"
+                        className="btn-primary-green text-sm"
                     >
                         Create Your Own
                     </Link>
                     <ShareButton />
                 </div>
             </div>
-
         </div>
     );
 }

@@ -9,11 +9,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     }
 
     return (
-        <div className="flex min-h-screen bg-emerald-50 dark:bg-gray-900 font-outfit">
+        <div className="flex min-h-screen bg-slate-950 font-outfit text-white relative">
+            <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-950/20 via-slate-950 to-slate-950 -z-10" />
             <AdminSidebar />
 
             {/* Main Content */}
-            <main className="flex-1 p-8 lg:p-12 overflow-auto text-gray-800 dark:text-gray-100">
+            <main className="flex-1 p-8 lg:p-12 overflow-auto text-slate-100">
                 <div className="max-w-7xl mx-auto">
                     {children}
                 </div>
