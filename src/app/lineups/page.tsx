@@ -5,27 +5,21 @@ import DashboardHeader from "@/components/dashboard/DashboardHeader";
 
 export default function LineupsPage() {
     return (
-        <div className="min-h-screen bg-slate-950 text-white relative overflow-hidden">
-            <div 
-                className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-20 pointer-events-none -z-10"
-                style={{ backgroundImage: 'url("/images/stadium-hero.png")' }}
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/80 via-slate-950/95 to-slate-950 pointer-events-none -z-10" />
-
+        <div className="min-h-screen bg-slate-950 text-white">
             <DashboardHeader />
 
-            <div className="max-w-7xl mx-auto px-4 md:px-8 pb-12">
-                <header className="mb-6 text-center">
-                    <h1 className="text-3xl md:text-5xl font-black font-brand text-white uppercase tracking-tight drop-shadow-sm mb-1">
-                        SQUAD <span className="text-[#10b981]">BUILDER</span>
+            <main className="max-w-7xl mx-auto px-4 md:px-8 py-6 pb-16 space-y-6">
+                <section className="bg-slate-900 rounded-lg p-6 border border-slate-800 shadow-sm">
+                    <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
+                        Squad Builder
                     </h1>
-                    <p className="text-white/60 font-medium text-sm md:text-base">
-                        Deploy your tactical vision and master the pitch
+                    <p className="text-slate-400 text-sm mt-1">
+                        Arrange your starting XI, switch formations, and save or export your lineup.
                     </p>
-                </header>
+                </section>
 
                 <LineupBuilder />
-            </div>
+            </main>
         </div>
     );
 }

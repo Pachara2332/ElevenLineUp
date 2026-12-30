@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { ShareIcon, CheckIcon } from "@heroicons/react/24/outline";
 
 export const ShareButton: React.FC = () => {
     const [copied, setCopied] = useState(false);
@@ -15,10 +16,21 @@ export const ShareButton: React.FC = () => {
 
     return (
         <button
+            type="button"
             onClick={handleShare}
-            className="px-6 py-3 bg-slate-800 text-white font-bold rounded-xl hover:bg-slate-700 transition border border-slate-700 shadow-xl"
+            className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] bg-slate-900 hover:bg-slate-800 text-slate-100 font-semibold text-sm rounded-md transition-colors border border-slate-800 cursor-pointer"
         >
-            {copied ? "Copied!" : "Share Link"}
+            {copied ? (
+                <>
+                    <CheckIcon className="w-4 h-4 text-emerald-400" />
+                    <span>Copied Link</span>
+                </>
+            ) : (
+                <>
+                    <ShareIcon className="w-4 h-4 text-emerald-400" />
+                    <span>Share Link</span>
+                </>
+            )}
         </button>
     );
 };

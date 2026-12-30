@@ -253,15 +253,14 @@ export const DraggablePlayer: React.FC<DraggablePlayerProps> = ({ player }) => {
       {...attributes}
       className={`
         relative
-        flex items-center p-2 gap-3 rounded-2xl cursor-grab active:cursor-grabbing
-        bg-gradient-to-br from-slate-800 to-slate-900
-        border border-slate-600/50 hover:border-emerald-400/50
-        transition-all shadow-lg hover:shadow-emerald-500/20
-        ${isDragging ? "opacity-50 scale-95 z-0" : "hover:scale-[1.02] hover:z-50"}
+        flex items-center p-2.5 gap-3 rounded-md cursor-grab active:cursor-grabbing
+        bg-slate-950/70 border border-slate-800 hover:border-emerald-500/40
+        transition-colors
+        ${isDragging ? "opacity-50 z-0" : "hover:bg-slate-800/60"}
       `}
     >
-      {/* Avatar - same style as pitch slot */}
-      <div className="w-12 h-12 rounded-xl overflow-hidden bg-slate-700 ring-2 ring-emerald-500/50 flex-shrink-0">
+      {/* Avatar */}
+      <div className="w-10 h-10 rounded-md overflow-hidden bg-slate-800 border border-slate-700 flex-shrink-0">
         {player.image && !player.image.includes("default.jpg") ? (
           <img
             src={player.image}
@@ -272,7 +271,7 @@ export const DraggablePlayer: React.FC<DraggablePlayerProps> = ({ player }) => {
             }}
           />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold">
+          <div className="w-full h-full bg-emerald-600 flex items-center justify-center text-white font-semibold text-sm">
             {displayName.charAt(0)}
           </div>
         )}

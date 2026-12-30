@@ -1,48 +1,50 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Pitch, getPositionBarColor, getPositionCategory } from "./Pitch";
+import { Player } from "@/types";
 import {
-  DndContext,
-  DragEndEvent,
-  DragStartEvent,
-  pointerWithin,
-  closestCenter,
-  CollisionDetection,
-} from "@dnd-kit/core";
-import { Pitch, getPositionCategory } from "./Pitch";
-import { DraggablePlayer } from "./DraggablePlayer";
-import { Player, LineupSlot } from "@/types";
-import { useLineupStore, FORMATION_CATEGORIES } from "../stores/useLineupStore";
+  useLineupStore,
+  FORMATIONS,
+  FORMATION_CATEGORIES,
+  ROLE_SORT_PRIORITY,
+} from "../stores/useLineupStore";
 import AlertModal from "@/components/AlertModal";
 import {
   FolderIcon,
   BookmarkSquareIcon,
   TrashIcon,
   ShareIcon,
-  ArrowPathIcon,
-  AdjustmentsHorizontalIcon,
   XMarkIcon,
+  PlusIcon,
+  MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
+
+const CUSTOM_OPTION_VALUE = "__custom__";
 
 export default function LineupBuilder() {
   const {
     slots,
     updateSlot,
+    moveSlotPosition,
     setSquad,
     squad,
     selectedTeamId,
     selectedSlotId,
     setSelectedSlotId,
     formation,
+    isCustomFormation,
     setFormation,
     saveLineup,
     loadLineup,
   } = useLineupStore();
 
-  const [isSaving, setIsSaving] = React.useState(false);
-  const [lineupName, setLineupName] = React.useState("");
-  const [showSaveModal, setShowSaveModal] = React.useState(false);
-  const [showLoadModal, setShowLoadModal] = React.useState(false);
-  const [myLineups, setMyLineups] = React.useState<
+  const [showCardView, setShowCardView] = useState(false);
+  const [showPickerModal, setShowPickerModal] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [lineupName, setLineupName] = useState("");
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [showLoadModal, setShowLoadModal] = useState(false);
+  const [myLineups, setMyLineups] = useState<
     Array<{
       lineupId: string;
       slug?: string | null;
@@ -51,21 +53,17 @@ export default function LineupBuilder() {
       updatedAt: string;
     }>
   >([]);
-  const [isLoadingPlayers, setIsLoadingPlayers] = React.useState(false);
-  const [draggedPlayer, setDraggedPlayer] = useState<Player | null>(null);
-  const [searchDebounceTimer, setSearchDebounceTimer] = useState<NodeJS.Timeout | null>(null);
-  const [showFilterDrawer, setShowFilterDrawer] = useState(false);
-
-  const [activeFilters, setActiveFilters] = useState<{
-    search: string;
-    preferredFoot?: string;
-  }>({
-    search: "",
-  });
+  const [isLoadingPlayers, setIsLoadingPlayers] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [preferredFoot, setPreferredFoot] = useState<string | undefined>(
+    undefined,
+  );
+  const [searchDebounceTimer, setSearchDebounceTimer] =
+    useState<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (selectedTeamId) {
-      fetchPlayersWithFilters(undefined, activeFilters);
+      fetchPlayersWithFilters(undefined, { search: searchQuery, preferredFoot });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedTeamId]);
@@ -82,116 +80,7 @@ export default function LineupBuilder() {
     }
   };
 
-  const handleDragStart = (event: DragStartEvent) => {
-    const player = event.active.data.current as Player;
-    setDraggedPlayer(player);
-  };
-
-  const normalizePosition = (position?: string) =>
-    String(position || "").toUpperCase().trim();
-
-  const isPositionCompatible = (playerPosition?: string, slotPosition?: string) => {
-    const playerPos = normalizePosition(playerPosition);
-    const slotPos = normalizePosition(slotPosition);
-    const playerCategory = getPositionCategory(playerPos);
-    const slotCategory = getPositionCategory(slotPos);
-
-    if (playerCategory === "GK" || slotCategory === "GK") {
-      return playerCategory === slotCategory;
-    }
-
-    if (playerCategory !== slotCategory) {
-      return false;
-    }
-
-    if (slotCategory === "DEF") {
-      if (slotPos === "LB" || slotPos === "LWB") {
-        return ["LB", "LWB"].includes(playerPos) || playerPos.includes("LEFT-BACK");
-      }
-      if (slotPos === "RB" || slotPos === "RWB") {
-        return ["RB", "RWB"].includes(playerPos) || playerPos.includes("RIGHT-BACK");
-      }
-      if (slotPos === "LCB") {
-        return ["LCB", "CB"].includes(playerPos) || playerPos.includes("CENTRE-BACK");
-      }
-      if (slotPos === "RCB") {
-        return ["RCB", "CB"].includes(playerPos) || playerPos.includes("CENTRE-BACK");
-      }
-      if (slotPos === "CB") {
-        return ["CB", "LCB", "RCB"].includes(playerPos) || playerPos.includes("CENTRE-BACK");
-      }
-    }
-
-    return true;
-  };
-
-  const collisionDetection: CollisionDetection = (args) => {
-    const player = args.active.data.current as Player | undefined;
-
-    const compatibleDroppableContainers = args.droppableContainers.filter((container) => {
-      const slot = slots.find((s) => s.id === container.id);
-      if (!slot || !player) return false;
-      return isPositionCompatible(player.position, slot.position);
-    });
-
-    const pointerHits = pointerWithin({
-      ...args,
-      droppableContainers: compatibleDroppableContainers,
-    });
-    if (pointerHits.length > 0) return pointerHits;
-
-    return closestCenter({
-      ...args,
-      droppableContainers: compatibleDroppableContainers,
-    });
-  };
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    setDraggedPlayer(null);
-
-    if (over && active.data.current) {
-      const player = active.data.current as Player;
-      const targetSlot = slots.find((s) => s.id === over.id) as LineupSlot;
-
-      if (targetSlot) {
-        if (!isPositionCompatible(player.position, targetSlot.position)) return;
-
-        const sourceIdMatch = String(active.id).match(/pitch-player-(.+)/);
-        if (sourceIdMatch) {
-          const sourceSlotId = sourceIdMatch[1];
-          if (sourceSlotId === over.id) return;
-
-          const sourceSlot = slots.find((s) => s.id === sourceSlotId);
-          const currentPlayerInTarget = targetSlot.player;
-
-          updateSlot(over.id as string, player);
-
-          if (currentPlayerInTarget && sourceSlot) {
-            const isTargetPlayerGK =
-              currentPlayerInTarget.position?.toUpperCase().includes("GOAL") ||
-              currentPlayerInTarget.position?.toUpperCase() === "GK";
-            const isSourceSlotGK = sourceSlot.position === "GK";
-
-            if (
-              isTargetPlayerGK === isSourceSlotGK &&
-              isPositionCompatible(currentPlayerInTarget.position, sourceSlot.position)
-            ) {
-              updateSlot(sourceSlotId, currentPlayerInTarget);
-            } else {
-              updateSlot(sourceSlotId, null);
-            }
-          } else if (sourceSlot) {
-            updateSlot(sourceSlotId, null);
-          }
-        } else {
-          updateSlot(over.id as string, player);
-        }
-      }
-    }
-  };
-
-  const [alertConfig, setAlertConfig] = React.useState<{
+  const [alertConfig, setAlertConfig] = useState<{
     isOpen: boolean;
     title: string;
     message: string;
@@ -215,9 +104,14 @@ export default function LineupBuilder() {
       if (typeof window !== "undefined") {
         try {
           const raw = localStorage.getItem("user_stats_gamification");
-          const current = raw ? JSON.parse(raw) : { totalPlayed: 0, totalWins: 0, streak: 0, xp: 0 };
+          const current = raw
+            ? JSON.parse(raw)
+            : { totalPlayed: 0, totalWins: 0, streak: 0, xp: 0 };
           current.xp = (current.xp || 0) + 50;
-          localStorage.setItem("user_stats_gamification", JSON.stringify(current));
+          localStorage.setItem(
+            "user_stats_gamification",
+            JSON.stringify(current),
+          );
         } catch {
           // ignore
         }
@@ -225,10 +119,9 @@ export default function LineupBuilder() {
 
       setShowSaveModal(false);
       setLineupName("");
-      showAlert("Lineup Saved", "Your starting XI has been saved and +50 XP awarded.", "success");
-    } catch (err) {
-      console.error("Save lineup error:", err);
-      showAlert("Error", "Failed to save lineup. Please try again.", "error");
+      showAlert("บันทึกแผนสำเร็จ", "บันทึก 11 ตัวจริงของคุณแล้ว (+50 XP)", "success");
+    } catch {
+      showAlert("เกิดข้อผิดพลาด", "ไม่สามารถบันทึกแผนได้ กรุณาลองใหม่", "error");
     } finally {
       setIsSaving(false);
     }
@@ -238,10 +131,9 @@ export default function LineupBuilder() {
     try {
       await loadLineup(id);
       setShowLoadModal(false);
-      showAlert("Lineup Loaded", "Your saved lineup is now on the pitch.", "success");
-    } catch (err) {
-      console.error("Load lineup error:", err);
-      showAlert("Error", "Failed to load lineup.", "error");
+      showAlert("โหลดแผนสำเร็จ", "นำแผนที่บันทึกไว้ลงสนามเรียบร้อยแล้ว", "success");
+    } catch {
+      showAlert("เกิดข้อผิดพลาด", "ไม่สามารถโหลดแผนได้", "error");
     }
   };
 
@@ -250,11 +142,10 @@ export default function LineupBuilder() {
       const res = await fetch(`/api/lineups/${id}`, { method: "DELETE" });
       if (res.ok) {
         setMyLineups((prev) => prev.filter((l) => l.lineupId !== id));
-        showAlert("Lineup Deleted", "The saved formation has been removed.", "info");
+        showAlert("ลบแผนแล้ว", "ลบแผนการเล่นออกจากรายการเรียบร้อย", "info");
       }
-    } catch (err) {
-      console.error("Delete error:", err);
-      showAlert("Error", "Failed to delete lineup.", "error");
+    } catch {
+      showAlert("เกิดข้อผิดพลาด", "ไม่สามารถลบแผนได้", "error");
     }
   };
 
@@ -262,7 +153,11 @@ export default function LineupBuilder() {
     if (typeof window !== "undefined") {
       const url = `${window.location.origin}/lineup/${slugOrId}`;
       navigator.clipboard.writeText(url);
-      showAlert("Link Copied", "Public lineup link copied to clipboard.", "success");
+      showAlert(
+        "คัดลอกลิงก์แล้ว",
+        "คัดลอกลิงก์แชร์แผนไปยังคลิปบอร์ดเรียบร้อย",
+        "success",
+      );
     }
   };
 
@@ -288,16 +183,15 @@ export default function LineupBuilder() {
       a.click();
       window.URL.revokeObjectURL(url);
 
-      showAlert("PDF Downloaded", "Your lineup sheet has been exported.", "success");
-    } catch (err) {
-      console.error("Download PDF error:", err);
-      showAlert("Error", "Failed to download PDF.", "error");
+      showAlert("ดาวน์โหลด PDF แล้ว", "ส่งออกใบแผนการเล่นเรียบร้อย", "success");
+    } catch {
+      showAlert("เกิดข้อผิดพลาด", "ไม่สามารถดาวน์โหลด PDF ได้", "error");
     }
   };
 
   const fetchPlayersWithFilters = async (
     position?: string,
-    filters?: typeof activeFilters,
+    filters?: { search: string; preferredFoot?: string },
   ) => {
     if (!selectedTeamId) return;
 
@@ -310,7 +204,9 @@ export default function LineupBuilder() {
         if (filters.preferredFoot) params.append("foot", filters.preferredFoot);
       }
 
-      const res = await fetch(`/api/teams/${selectedTeamId}/players?${params.toString()}`);
+      const res = await fetch(
+        `/api/teams/${selectedTeamId}/players?${params.toString()}`,
+      );
       const json = await res.json();
       setSquad(json.data || []);
     } catch (err) {
@@ -320,202 +216,421 @@ export default function LineupBuilder() {
     }
   };
 
-  const handleSlotClick = async (slotId: string) => {
-    if (selectedSlotId === slotId) {
-      setSelectedSlotId(null);
-      await fetchPlayersWithFilters(undefined, activeFilters);
-      return;
-    }
-
+  const openSlotPicker = (slotId: string) => {
     setSelectedSlotId(slotId);
-    const slot = slots.find((s) => s.id === slotId);
-    if (!slot || !selectedTeamId) return;
-
-    await fetchPlayersWithFilters(slot.position, activeFilters);
+    setShowPickerModal(true);
   };
 
+  const handlePickPlayer = (player: Player) => {
+    const targetSlotId = selectedSlotId || slots.find((s) => !s.player)?.id;
+    if (targetSlotId) {
+      updateSlot(targetSlotId, player);
+    }
+    setShowPickerModal(false);
+  };
+
+  const lineSummary = useMemo(() => {
+    const filledCount = slots.filter((s) => Boolean(s.player)).length;
+    let def = 0;
+    let mid = 0;
+    let fwd = 0;
+    for (const s of slots) {
+      const cat = getPositionCategory(s.position);
+      if (cat === "DEF") def++;
+      else if (cat === "MID") mid++;
+      else if (cat === "FWD") fwd++;
+    }
+    return { filledCount, def, mid, fwd };
+  }, [slots]);
+
+  const orderedSlots = useMemo(() => {
+    return [...slots].sort((a, b) => {
+      const pa = ROLE_SORT_PRIORITY[a.position] ?? 50;
+      const pb = ROLE_SORT_PRIORITY[b.position] ?? 50;
+      return pa - pb || a.x - b.x;
+    });
+  }, [slots]);
+
+  const assignedPlayerIds = useMemo(
+    () => new Set(slots.filter((s) => s.player).map((s) => s.player!.id)),
+    [slots],
+  );
+
   const selectedSlot = slots.find((s) => s.id === selectedSlotId);
+  const selectValue = isCustomFormation ? CUSTOM_OPTION_VALUE : formation;
 
   return (
-    <DndContext
-      collisionDetection={collisionDetection}
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-    >
-      <div className="flex flex-col gap-5">
-        {/* Top Command Bar */}
-        <div className="bg-slate-900 p-4 rounded-lg border border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 flex-wrap">
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-300">
-              <span>Formation</span>
+    <>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT MAIN COLUMN: Clean Toolbar + Pitch */}
+        <div className="lg:col-span-8 space-y-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-lg px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-4 flex-wrap">
               <select
-                value={formation}
-                onChange={(e) => setFormation(e.target.value)}
-                className="bg-slate-950 border border-slate-700 text-emerald-400 text-xs font-semibold rounded-md px-3 py-2 min-h-[38px] focus:outline-none focus:border-emerald-500 cursor-pointer"
+                aria-label="เลือกแผนการเล่น"
+                value={selectValue}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val !== CUSTOM_OPTION_VALUE && FORMATIONS[val]) {
+                    setFormation(val);
+                  }
+                }}
+                className="bg-slate-950 border border-slate-700 text-white text-sm font-semibold rounded-md px-3 py-2 min-h-[38px] min-w-[132px] focus:outline-none focus:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500/40 cursor-pointer"
               >
-                {Object.entries(FORMATION_CATEGORIES).map(([category, formations]) => (
-                  <optgroup key={category} label={category} className="bg-slate-900 text-white">
-                    {formations.map((f) => (
-                      <option key={f} value={f}>
-                        {f}
-                      </option>
-                    ))}
+                {isCustomFormation && (
+                  <optgroup label="Custom" className="bg-slate-900 text-white">
+                    <option value={CUSTOM_OPTION_VALUE}>{formation}</option>
                   </optgroup>
-                ))}
+                )}
+                {Object.entries(FORMATION_CATEGORIES).map(
+                  ([category, formations]) => (
+                    <optgroup
+                      key={category}
+                      label={category}
+                      className="bg-slate-900 text-white"
+                    >
+                      {formations.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ),
+                )}
               </select>
-            </label>
 
-            <button
-              type="button"
-              onClick={handleClearPitch}
-              className="text-slate-300 hover:text-rose-400 text-xs font-semibold flex items-center gap-1.5 px-3 min-h-[38px] rounded-md bg-slate-950 border border-slate-800 hover:border-slate-700 transition-colors cursor-pointer"
-            >
-              <ArrowPathIcon className="w-4 h-4" />
-              <span>Clear XI</span>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                setShowLoadModal(true);
-                fetchMyLineups();
-              }}
-              className="px-3.5 min-h-[40px] rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-semibold text-xs transition-colors flex items-center gap-2 cursor-pointer"
-            >
-              <FolderIcon className="w-4 h-4 text-emerald-400" />
-              <span>My Lineups</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowSaveModal(true)}
-              className="px-4 min-h-[40px] rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors flex items-center gap-2 cursor-pointer"
-            >
-              <BookmarkSquareIcon className="w-4 h-4" />
-              <span>Save Lineup</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Workspace: Pitch + Squad Drawer */}
-        <div className="flex flex-col lg:flex-row gap-5 min-h-[680px]">
-          <div className="flex-grow flex items-center justify-center bg-slate-900 rounded-lg p-4 sm:p-6 border border-slate-800 shadow-sm">
-            <Pitch
-              slots={slots}
-              selectedSlotId={selectedSlotId}
-              onSlotClick={handleSlotClick}
-              draggedPosition={draggedPlayer?.position}
-            />
-          </div>
-
-          {/* Squad Roster Sidebar */}
-          <aside className="w-full lg:w-[340px] bg-slate-900 p-5 rounded-lg border border-slate-800 shadow-sm flex flex-col gap-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div>
-                <p className="text-xs text-slate-400">
-                  {selectedSlot ? "Filtering by position" : "Club roster"}
-                </p>
-                <h2 className="text-lg font-bold text-white">
-                  {selectedSlot ? selectedSlot.position : "Full Squad"}
-                </h2>
+              {/* Live Formation Line Counts — flat, scannable, no nested card box or middle dots */}
+              <div className="hidden sm:flex items-center gap-3.5 text-xs font-medium">
+                <span className="inline-flex items-center gap-1.5 text-slate-400">
+                  DEF
+                  <strong className="text-sky-400 font-bold tabular-nums">
+                    {lineSummary.def}
+                  </strong>
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-slate-400">
+                  MID
+                  <strong className="text-emerald-400 font-bold tabular-nums">
+                    {lineSummary.mid}
+                  </strong>
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-slate-400">
+                  FWD
+                  <strong className="text-rose-400 font-bold tabular-nums">
+                    {lineSummary.fwd}
+                  </strong>
+                </span>
               </div>
-              <span className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-full tabular-nums">
-                {squad.length}
+
+              {/* Card View Toggle — clean inline switch without nested box */}
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                <span className="text-xs font-medium text-slate-300">
+                  แสดงการ์ด
+                </span>
+                <span className="relative inline-flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={showCardView}
+                    onChange={(e) => setShowCardView(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <span className="w-8 h-4 rounded-full bg-slate-700 peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500 transition-colors" />
+                  <span className="absolute left-0.5 top-0.5 w-3 h-3 rounded-full bg-white transition-transform peer-checked:translate-x-4" />
+                </span>
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={handleClearPitch}
+                className="inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-md text-slate-400 hover:text-rose-400 hover:bg-rose-600/10 active:scale-[0.98] text-xs font-semibold transition-[color,background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              >
+                <TrashIcon className="w-4 h-4" />
+                <span>ล้างทั้งหมด</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLoadModal(true);
+                  fetchMyLineups();
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-md bg-slate-950 hover:bg-slate-800 active:scale-[0.98] border border-slate-800 text-slate-200 text-xs font-semibold transition-[background-color,border-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              >
+                <FolderIcon className="w-4 h-4 text-emerald-400" />
+                <span>ทีมของฉัน</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowSaveModal(true)}
+                className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-md bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                <BookmarkSquareIcon className="w-4 h-4" />
+                <span>บันทึกแผน</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Pitch Card */}
+          <div className="bg-slate-900 border border-slate-800 rounded-lg p-4 sm:p-6 shadow-sm space-y-3">
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span>
+                ลากนักเตะย้ายโซนได้อิสระ แผนจะปรับอัตโนมัติ (วางทับตำแหน่งเดิมเพื่อสลับตัว)
+              </span>
+              <span className="font-semibold text-slate-300 tabular-nums">
+                <span className="text-emerald-400">
+                  {lineSummary.filledCount}
+                </span>{" "}
+                / 11
               </span>
             </div>
 
-            <div className="space-y-2.5">
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="Search player name..."
-                  value={activeFilters.search}
-                  onChange={(e) => {
-                    const newFilters = { ...activeFilters, search: e.target.value };
-                    setActiveFilters(newFilters);
+            <Pitch
+              slots={slots}
+              selectedSlotId={selectedSlotId}
+              onSlotClick={openSlotPicker}
+              onMoveSlot={moveSlotPosition}
+              onRemovePlayer={(slotId) => updateSlot(slotId, null)}
+              showCardView={showCardView}
+            />
+          </div>
+        </div>
 
-                    if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+        {/* RIGHT SIDEBAR: Starting XI Roster Table */}
+        <aside className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-lg shadow-sm overflow-hidden lg:sticky lg:top-20">
+          <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+            <h2 className="text-sm font-bold text-white">
+              11 ตัวจริง ({formation})
+            </h2>
+            <span className="text-xs font-semibold text-emerald-400 tabular-nums">
+              {lineSummary.filledCount}/11
+            </span>
+          </div>
 
-                    const timer = setTimeout(() => {
-                      fetchPlayersWithFilters(selectedSlot?.position, newFilters);
-                    }, 300);
+          <div className="px-4 py-2 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between text-[11px] font-semibold text-slate-400">
+            <div className="flex items-center gap-3">
+              <span className="w-12">ตำแหน่ง</span>
+              <span>นักเตะ</span>
+            </div>
+            <span>จัดการ</span>
+          </div>
 
-                    setSearchDebounceTimer(timer);
-                  }}
-                  className="flex-1 input-dark text-xs py-2"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowFilterDrawer(!showFilterDrawer)}
-                  aria-label="Toggle filters"
-                  className={`w-10 h-10 rounded-md border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-                    showFilterDrawer
-                      ? "bg-emerald-600 text-white border-emerald-600"
-                      : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
+          <div className="divide-y divide-slate-800">
+            {orderedSlots.map((slot) => {
+              const isSelected = selectedSlotId === slot.id;
+              return (
+                <div
+                  key={slot.id}
+                  onClick={() => openSlotPicker(slot.id)}
+                  className={`px-4 py-2.5 flex items-center justify-between gap-3 text-xs transition-colors cursor-pointer ${
+                    isSelected ? "bg-emerald-500/10" : "hover:bg-slate-800/40"
                   }`}
                 >
-                  <AdjustmentsHorizontalIcon className="w-4 h-4" />
-                </button>
-              </div>
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="flex items-center gap-2 w-12 shrink-0">
+                      <span
+                        className={`w-1 h-4 rounded-full shrink-0 ${getPositionBarColor(
+                          slot.position,
+                        )}`}
+                      />
+                      <span className="font-bold text-slate-200">
+                        {slot.position}
+                      </span>
+                    </div>
 
-              {showFilterDrawer && (
-                <div className="p-3 rounded-md bg-slate-950/70 flex items-center justify-between text-xs">
-                  <span className="text-slate-400 font-medium">Preferred foot</span>
-                  <div className="flex gap-1">
-                    {["ALL", "Left", "Right"].map((foot) => {
-                      const isCurrent =
-                        (foot === "ALL" && !activeFilters.preferredFoot) ||
-                        activeFilters.preferredFoot === foot;
-                      return (
-                        <button
-                          type="button"
-                          key={foot}
-                          onClick={() => {
-                            const newFilters = {
-                              ...activeFilters,
-                              preferredFoot: foot === "ALL" ? undefined : foot,
-                            };
-                            setActiveFilters(newFilters);
-                            fetchPlayersWithFilters(selectedSlot?.position, newFilters);
-                          }}
-                          className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors ${
-                            isCurrent
-                              ? "bg-emerald-600 text-white"
-                              : "bg-slate-800 text-slate-300 hover:text-white"
-                          }`}
-                        >
-                          {foot}
-                        </button>
-                      );
-                    })}
+                    {slot.player ? (
+                      <span className="font-medium text-white truncate">
+                        {slot.player.name}
+                      </span>
+                    ) : (
+                      <span className="text-slate-500">ว่าง</span>
+                    )}
+                  </div>
+
+                  <div className="shrink-0">
+                    {slot.player ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          updateSlot(slot.id, null);
+                        }}
+                        aria-label={`ลบ ${slot.player.name}`}
+                        className="w-6 h-6 rounded text-slate-400 hover:text-rose-400 hover:bg-slate-800 inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <XMarkIcon className="w-4 h-4" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openSlotPicker(slot.id);
+                        }}
+                        aria-label={`เพิ่มนักเตะตำแหน่ง ${slot.position}`}
+                        className="w-6 h-6 rounded bg-slate-950 border border-slate-700 text-slate-300 hover:text-emerald-400 hover:border-emerald-500/50 inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <PlusIcon className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
-              )}
+              );
+            })}
+          </div>
+        </aside>
+      </div>
+
+      {/* Player Picker Modal */}
+      {showPickerModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4"
+          onClick={() => setShowPickerModal(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-md max-h-[82vh] flex flex-col shadow-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  เลือกนักเตะ {selectedSlot ? `(${selectedSlot.position})` : ""}
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  คลิกนักเตะเพื่อส่งลงตำแหน่งนี้ทันที
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPickerModal(false)}
+                aria-label="ปิด"
+                className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+              >
+                <XMarkIcon className="w-5 h-5" />
+              </button>
             </div>
 
-            <div className="space-y-2 overflow-y-auto pr-1 custom-scrollbar flex-1 max-h-[560px]">
+            <div className="p-4 border-b border-slate-800 space-y-2.5">
+              <div className="relative">
+                <MagnifyingGlassIcon className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  autoFocus
+                  placeholder="ค้นหาชื่อนักเตะ..."
+                  value={searchQuery}
+                  onChange={(e) => {
+                    const q = e.target.value;
+                    setSearchQuery(q);
+                    if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+                    const timer = setTimeout(() => {
+                      fetchPlayersWithFilters(undefined, {
+                        search: q,
+                        preferredFoot,
+                      });
+                    }, 250);
+                    setSearchDebounceTimer(timer);
+                  }}
+                  className="w-full input-dark pl-9 text-sm py-2"
+                />
+              </div>
+
+              <div className="flex items-center gap-1.5 text-xs">
+                <span className="text-slate-400 mr-1">เท้าถนัด:</span>
+                {["ALL", "Left", "Right"].map((foot) => {
+                  const isCurrent =
+                    (foot === "ALL" && !preferredFoot) ||
+                    preferredFoot === foot;
+                  return (
+                    <button
+                      type="button"
+                      key={foot}
+                      onClick={() => {
+                        const nextFoot = foot === "ALL" ? undefined : foot;
+                        setPreferredFoot(nextFoot);
+                        fetchPlayersWithFilters(undefined, {
+                          search: searchQuery,
+                          preferredFoot: nextFoot,
+                        });
+                      }}
+                      className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors ${
+                        isCurrent
+                          ? "bg-emerald-600 text-white"
+                          : "bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800"
+                      }`}
+                    >
+                      {foot === "ALL" ? "ทั้งหมด" : foot}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="p-4 overflow-y-auto flex-1 space-y-2 custom-scrollbar">
               {isLoadingPlayers ? (
-                <div className="space-y-2 py-2">
+                <div className="space-y-2">
                   {[...Array(6)].map((_, i) => (
-                    <div key={i} className="h-14 bg-slate-950/70 rounded-md animate-pulse" />
+                    <div
+                      key={i}
+                      className="h-14 bg-slate-950/70 rounded-md animate-pulse"
+                    />
                   ))}
                 </div>
               ) : squad.length === 0 ? (
-                <div className="text-center py-10 text-slate-400 text-xs">
-                  {selectedSlot
-                    ? `No ${selectedSlot.position} players available.`
-                    : "Select a position on the pitch to filter players."}
-                </div>
+                <p className="text-center text-slate-400 text-xs py-10">
+                  ไม่พบนักเตะที่ตรงกับการค้นหา
+                </p>
               ) : (
-                squad.map((player) => <DraggablePlayer key={player.id} player={player} />)
+                squad.map((player) => {
+                  const isAssigned = assignedPlayerIds.has(player.id);
+                  const showImage =
+                    player.image && !player.image.includes("default.jpg");
+                  return (
+                    <button
+                      key={player.id}
+                      type="button"
+                      onClick={() => handlePickPlayer(player)}
+                      className="w-full flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-950/70 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/50 transition-colors text-left cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-full overflow-hidden bg-slate-800 border border-slate-700 shrink-0 flex items-center justify-center">
+                          {showImage ? (
+                            <img
+                              src={player.image || undefined}
+                              alt={player.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-xs font-bold text-emerald-400">
+                              {player.name.charAt(0)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-white truncate">
+                            {player.name}
+                          </div>
+                          <div className="text-[11px] text-slate-400">
+                            {player.position}
+                          </div>
+                        </div>
+                      </div>
+
+                      {isAssigned && (
+                        <span className="px-2 py-0.5 rounded bg-emerald-600/20 text-emerald-400 text-[10px] font-semibold shrink-0">
+                          อยู่ในสนาม
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
               )}
             </div>
-          </aside>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Save Modal */}
       {showSaveModal && (
@@ -525,27 +640,31 @@ export default function LineupBuilder() {
             aria-modal="true"
             className="bg-slate-900 p-6 rounded-xl w-full max-w-sm border border-slate-800 shadow-md"
           >
-            <h3 className="text-lg font-bold text-white mb-1.5">Save Lineup</h3>
+            <h3 className="text-lg font-bold text-white mb-1.5">
+              บันทึกแผนการเล่น
+            </h3>
             <p className="text-xs text-slate-400 mb-4">
-              Name your formation to save it to your profile.
+              ตั้งชื่อแผนของคุณเพื่อเก็บไว้ในโปรไฟล์และแชร์ได้
             </p>
             <input
               type="text"
-              placeholder="e.g. Derby Starting XI"
+              placeholder="เช่น 4-3-3 ชุดใหญ่"
               className="w-full input-dark mb-5"
               value={lineupName}
               onChange={(e) => setLineupName(e.target.value)}
               autoFocus
             />
             <div className="flex items-center justify-between gap-4 flex-wrap">
-              <span className="text-xs text-slate-500">+50 XP on save</span>
+              <span className="text-xs text-slate-500">
+                รับ +50 XP เมื่อบันทึก
+              </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setShowSaveModal(false)}
                   className="px-4 min-h-[40px] rounded-md text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 cursor-pointer"
                 >
-                  Cancel
+                  ยกเลิก
                 </button>
                 <button
                   type="button"
@@ -553,7 +672,7 @@ export default function LineupBuilder() {
                   disabled={isSaving || !lineupName.trim()}
                   className="px-4 min-h-[40px] bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-md disabled:opacity-40 cursor-pointer"
                 >
-                  {isSaving ? "Saving..." : "Save XI"}
+                  {isSaving ? "กำลังบันทึก..." : "บันทึกแผน"}
                 </button>
               </div>
             </div>
@@ -570,11 +689,11 @@ export default function LineupBuilder() {
             className="bg-slate-900 p-6 rounded-xl w-full max-w-lg max-h-[85vh] flex flex-col border border-slate-800 shadow-md"
           >
             <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-800">
-              <h3 className="text-lg font-bold text-white">Saved Formations</h3>
+              <h3 className="text-lg font-bold text-white">ทีมของฉัน</h3>
               <button
                 type="button"
                 onClick={() => setShowLoadModal(false)}
-                aria-label="Close saved formations"
+                aria-label="ปิด"
                 className="text-slate-400 hover:text-white p-1.5 rounded-md hover:bg-slate-800 cursor-pointer"
               >
                 <XMarkIcon className="w-5 h-5" />
@@ -584,16 +703,22 @@ export default function LineupBuilder() {
             <div className="overflow-y-auto flex-1 divide-y divide-slate-800 custom-scrollbar pr-1">
               {myLineups.length === 0 ? (
                 <p className="text-center text-slate-400 py-10 text-sm">
-                  No saved lineups yet. Build your starting XI and save it here.
+                  ยังไม่มีแผนที่บันทึกไว้ ลองจัด 11 ตัวจริงแล้วกดบันทึกได้เลย
                 </p>
               ) : (
                 myLineups.map((l) => (
-                  <div key={l.lineupId} className="py-4 first:pt-0 flex flex-col gap-3">
+                  <div
+                    key={l.lineupId}
+                    className="py-4 first:pt-0 flex flex-col gap-3"
+                  >
                     <div className="flex justify-between items-start gap-3">
                       <div className="min-w-0">
-                        <p className="font-semibold text-white text-sm truncate">{l.name}</p>
+                        <p className="font-semibold text-white text-sm truncate">
+                          {l.name}
+                        </p>
                         <p className="text-xs text-slate-400 mt-0.5">
-                          {l.formation} — Updated {new Date(l.updatedAt).toLocaleDateString()}
+                          {l.formation} — อัปเดต{" "}
+                          {new Date(l.updatedAt).toLocaleDateString()}
                         </p>
                       </div>
 
@@ -602,7 +727,7 @@ export default function LineupBuilder() {
                           type="button"
                           onClick={() => handleCopyShareLink(l.slug || l.lineupId)}
                           className="p-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
-                          title="Copy Share Link"
+                          title="คัดลอกลิงก์แชร์"
                         >
                           <ShareIcon className="w-4 h-4" />
                         </button>
@@ -610,7 +735,7 @@ export default function LineupBuilder() {
                           type="button"
                           onClick={() => handleDeleteLineup(l.lineupId)}
                           className="p-2 rounded-md bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white cursor-pointer"
-                          title="Delete Lineup"
+                          title="ลบแผน"
                         >
                           <TrashIcon className="w-4 h-4" />
                         </button>
@@ -623,7 +748,7 @@ export default function LineupBuilder() {
                         onClick={() => handleLoadLineup(l.lineupId)}
                         className="flex-1 min-h-[38px] bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer"
                       >
-                        Load to Pitch
+                        โหลดลงสนาม
                       </button>
                       <button
                         type="button"
@@ -648,6 +773,6 @@ export default function LineupBuilder() {
         message={alertConfig.message}
         type={alertConfig.type}
       />
-    </DndContext>
+    </>
   );
 }

@@ -14,6 +14,8 @@ export interface Player {
   dateOfBirth?: string;
   height?: number;
   foot?: string;
+  rating?: number;
+  number?: number;
 }
 
 export interface Team {

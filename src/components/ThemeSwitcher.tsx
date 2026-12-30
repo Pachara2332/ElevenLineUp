@@ -13,12 +13,12 @@ export default function ThemeSwitcher() {
       onClick={toggleTheme}
       aria-label={isLight ? "Switch to Night mode" : "Switch to Day mode"}
       title={isLight ? "Night mode" : "Day mode"}
-      className="w-9 h-9 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+      className="w-9 h-9 rounded-full text-slate-400 hover:text-white hover:bg-slate-800/60 active:scale-95 inline-flex items-center justify-center transition-[color,background-color,transform] duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
     >
       {isLight ? (
-        <MoonIcon className="w-4 h-4 text-emerald-400" />
+        <MoonIcon className="w-5 h-5" />
       ) : (
-        <SunIcon className="w-4 h-4 text-emerald-400" />
+        <SunIcon className="w-5 h-5" />
       )}
     </button>
   );

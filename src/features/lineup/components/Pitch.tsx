@@ -1,42 +1,53 @@
 "use client";
 
-import React from "react";
-import { useDroppable, useDraggable } from "@dnd-kit/core";
+import React, { useRef, useState } from "react";
 import { LineupSlot } from "@/types";
+import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
+import {
+  DRAG_BOUNDS,
+  POSITION_ZONES,
+  getRoleFromPosition,
+} from "../stores/useLineupStore";
 
 interface PitchProps {
   slots: LineupSlot[];
   selectedSlotId: string | null;
   onSlotClick: (slotId: string) => void;
-  draggedPosition?: string; // Position of currently dragged player
+  onMoveSlot: (slotId: string, x: number, y: number) => void;
+  onRemovePlayer?: (slotId: string) => void;
+  showCardView?: boolean;
 }
 
-interface PitchSlotProps {
-  slot: LineupSlot;
-  isSelected: boolean;
-  onClick: () => void;
-  isValidDropZone?: boolean; // Is this a valid position for dragged player
-}
-
-// Map position to category for validation
 export const getPositionCategory = (position: string): string => {
   const pos = position.toUpperCase();
-  if (pos === "GK" || pos.includes("GOAL") || pos.includes("KEEPER"))
-    return "GK";
+  if (pos === "GK" || pos.includes("GOAL") || pos.includes("KEEPER")) return "GK";
   if (
-    ["CB", "LCB", "RCB", "LB", "RB", "LWB", "RWB"].includes(pos) ||
+    ["CB", "LCB", "RCB", "LB", "RB", "LWB", "RWB", "SW"].includes(pos) ||
     pos.includes("BACK") ||
     pos.includes("DEFENDER")
   )
     return "DEF";
   if (
-    ["CDM", "CM", "CAM", "LM", "RM", "DM"].includes(pos) ||
+    [
+      "CDM",
+      "LDM",
+      "RDM",
+      "CM",
+      "LCM",
+      "RCM",
+      "CAM",
+      "LAM",
+      "RAM",
+      "LM",
+      "RM",
+      "DM",
+    ].includes(pos) ||
     pos.includes("MID")
   )
     return "MID";
   if (
-    ["ST", "CF", "LW", "RW", "LF", "RF", "SS"].includes(pos) ||
+    ["ST", "LS", "RS", "CF", "LW", "RW", "LF", "RF", "SS"].includes(pos) ||
     pos.includes("FORWARD") ||
     pos.includes("WINGER") ||
     pos.includes("STRIKER") ||
@@ -46,223 +57,372 @@ export const getPositionCategory = (position: string): string => {
   return "ANY";
 };
 
-// Shorten position name
-const shortenPosition = (position: string | undefined): string => {
-  if (!position) return "?";
-  const pos = position.toUpperCase();
-  if (pos.length <= 3) return pos;
-
-  const posMap: Record<string, string> = {
-    GOALKEEPER: "GK",
-    "CENTRE-BACK": "CB",
-    "LEFT-BACK": "LB",
-    "RIGHT-BACK": "RB",
-    "LEFT MIDFIELD": "LM",
-    "RIGHT MIDFIELD": "RM",
-    "CENTRAL MIDFIELD": "CM",
-    "DEFENSIVE MIDFIELD": "CDM",
-    "ATTACKING MIDFIELD": "CAM",
-    "LEFT WINGER": "LW",
-    "RIGHT WINGER": "RW",
-    "CENTRE-FORWARD": "CF",
-    "SECOND STRIKER": "SS",
-  };
-
-  if (posMap[pos]) return posMap[pos];
-  for (const [key, val] of Object.entries(posMap)) {
-    if (pos.includes(key)) return val;
-  }
-  return pos.slice(0, 3);
+export const getPositionAccent = (position: string): string => {
+  const cat = getPositionCategory(position);
+  if (cat === "GK") return "bg-amber-500 text-slate-950";
+  if (cat === "DEF") return "bg-sky-600 text-white";
+  if (cat === "MID") return "bg-emerald-600 text-white";
+  if (cat === "FWD") return "bg-rose-600 text-white";
+  return "bg-slate-600 text-white";
 };
 
-const PitchSlot: React.FC<PitchSlotProps> = ({
-  slot,
-  isSelected,
-  onClick,
-  isValidDropZone,
-}) => {
-  const { isOver, setNodeRef: setDroppableRef } = useDroppable({
-    id: slot.id,
-    data: slot,
-  });
-
-  const {
-    attributes,
-    listeners,
-    setNodeRef: setDraggableRef,
-    isDragging,
-  } = useDraggable({
-    id: `pitch-player-${slot.id}`,
-    data: slot.player || undefined,
-    disabled: !slot.player,
-  });
-
-  const hasPlayer = !!slot.player;
-  const displayName =
-    slot.player?.name
-      ?.replace(/\s*\(\d+\)$/, "")
-      .split(" ")
-      .slice(-1)[0] || "";
-  const showImage =
-    slot.player?.image && !slot.player.image.includes("default.jpg");
-
-  return (
-    <div
-      ref={setDroppableRef}
-      onClick={onClick}
-      style={{
-        left: `${slot.x}%`,
-        top: `${slot.y}%`,
-      }}
-      className={clsx(
-        "absolute transform -translate-x-1/2 -translate-y-1/2 transition-all duration-700 ease-out cursor-pointer group hover:z-20",
-        hasPlayer ? "w-16 h-20" : "w-14 h-14",
-      )}
-    >
-      {/* Glow effect for valid drop zone */}
-      {isValidDropZone && !isOver && (
-        <div className="absolute inset-0 rounded-full bg-emerald-400/30 animate-pulse scale-125" />
-      )}
-
-      {/* Main slot container */}
-      <div
-        ref={setDraggableRef}
-        {...listeners}
-        {...attributes}
-        className={clsx(
-          "w-full h-full rounded-xl flex flex-col items-center justify-center transition-all duration-300",
-          // Drop states
-          isOver && "scale-110 ring-4 ring-emerald-400 bg-emerald-400/40",
-          // Selected state
-          isSelected &&
-            !isOver &&
-            "scale-105 ring-4 ring-yellow-400 bg-yellow-400/30",
-          // Valid drop zone
-          isValidDropZone &&
-            !isOver &&
-            !isSelected &&
-            "border-2 border-emerald-400 border-dashed bg-emerald-500/20",
-          // Has player - add hover scale
-          hasPlayer &&
-            !isOver &&
-            !isSelected &&
-            "bg-gradient-to-b from-slate-800/90 to-slate-900/90 backdrop-blur-sm shadow-xl hover:scale-110 hover:shadow-2xl",
-          // Empty slot or currently dragging player from here
-          (!hasPlayer || isDragging) &&
-            !isOver &&
-            !isSelected &&
-            !isValidDropZone &&
-            "bg-black/30 border-2 border-white/20 hover:border-white/40 hover:bg-black/40",
-        )}
-      >
-        {hasPlayer && !isDragging ? (
-          <>
-            {/* Player image */}
-            <div className="w-11 h-11 rounded-full overflow-hidden ring-2 ring-white/50 bg-slate-700 flex-shrink-0 shadow-lg">
-              {showImage ? (
-                <img
-                  src={slot.player!.image || undefined}
-                  alt={displayName}
-                  className="w-full h-full object-cover pointer-events-none"
-                />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold text-sm pointer-events-none">
-                  {displayName.charAt(0)}
-                </div>
-              )}
-            </div>
-            {/* Player name */}
-            <span className="text-[10px] font-bold text-white mt-0.5 truncate max-w-14 drop-shadow-lg pointer-events-none">
-              {displayName}
-            </span>
-          </>
-        ) : (
-          <span
-            className={clsx(
-              "text-xs font-bold pointer-events-none",
-              isSelected
-                ? "text-yellow-200"
-                : "text-white/60 group-hover:text-white/80",
-            )}
-          >
-            {slot.position}
-          </span>
-        )}
-      </div>
-    </div>
-  );
+export const getPositionBarColor = (position: string): string => {
+  const cat = getPositionCategory(position);
+  if (cat === "GK") return "bg-amber-500";
+  if (cat === "DEF") return "bg-sky-500";
+  if (cat === "MID") return "bg-emerald-500";
+  if (cat === "FWD") return "bg-rose-500";
+  return "bg-slate-500";
 };
+
+interface DragState {
+  slotId: string;
+  startClientX: number;
+  startClientY: number;
+  initialX: number;
+  initialY: number;
+  currentX: number;
+  currentY: number;
+  liveRole: string;
+  hasMoved: boolean;
+}
 
 export const Pitch: React.FC<PitchProps> = ({
   slots,
   selectedSlotId,
   onSlotClick,
-  draggedPosition,
+  onMoveSlot,
+  onRemovePlayer,
+  showCardView = false,
 }) => {
-  return (
-    <div className="relative w-full aspect-[2/3] max-w-md mx-auto rounded-xl shadow-2xl">
-      {/* Pitch background with gradient */}
-      <div className="absolute inset-0 bg-gradient-to-b from-green-600 via-green-700 to-green-800" />
+  const pitchRef = useRef<HTMLDivElement | null>(null);
+  const [dragState, setDragState] = useState<DragState | null>(null);
+  const dragRef = useRef<DragState | null>(null);
 
-      {/* Grass texture overlay */}
+  const handleSlotPointerDown = (
+    e: React.PointerEvent<HTMLDivElement>,
+    slot: LineupSlot,
+  ) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+
+    // GK cannot be dragged; clicking opens player picker
+    if (slot.position === "GK") {
+      e.stopPropagation();
+      onSlotClick(slot.id);
+      return;
+    }
+
+    const pitchEl = pitchRef.current;
+    if (!pitchEl) return;
+
+    e.stopPropagation();
+    const rect = pitchEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const initial: DragState = {
+      slotId: slot.id,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      initialX: slot.x,
+      initialY: slot.y,
+      currentX: slot.x,
+      currentY: slot.y,
+      liveRole: slot.position,
+      hasMoved: false,
+    };
+
+    dragRef.current = initial;
+    setDragState(initial);
+
+    const handlePointerMove = (moveEvent: PointerEvent) => {
+      const current = dragRef.current;
+      if (!current) return;
+
+      const dxPx = moveEvent.clientX - current.startClientX;
+      const dyPx = moveEvent.clientY - current.startClientY;
+
+      if (!current.hasMoved && Math.hypot(dxPx, dyPx) < 5) {
+        return;
+      }
+
+      moveEvent.preventDefault();
+
+      const nextX = Math.max(
+        DRAG_BOUNDS.left,
+        Math.min(DRAG_BOUNDS.right, current.initialX + (dxPx / rect.width) * 100),
+      );
+      const nextY = Math.max(
+        DRAG_BOUNDS.top,
+        Math.min(
+          DRAG_BOUNDS.gkTop - 0.5,
+          current.initialY + (dyPx / rect.height) * 100,
+        ),
+      );
+      const nextRole = getRoleFromPosition(nextX, nextY);
+
+      const updated: DragState = {
+        ...current,
+        currentX: nextX,
+        currentY: nextY,
+        liveRole: nextRole,
+        hasMoved: true,
+      };
+      dragRef.current = updated;
+      setDragState(updated);
+    };
+
+    const handlePointerUp = () => {
+      const finalDrag = dragRef.current;
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
+
+      dragRef.current = null;
+      setDragState(null);
+
+      if (!finalDrag) return;
+
+      if (finalDrag.hasMoved) {
+        onMoveSlot(finalDrag.slotId, finalDrag.currentX, finalDrag.currentY);
+      } else {
+        onSlotClick(finalDrag.slotId);
+      }
+    };
+
+    window.addEventListener("pointermove", handlePointerMove, { passive: false });
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
+  };
+
+  // Exact FIFAaddict role zone rectangle while dragging
+  const activeZone =
+    dragState && dragState.hasMoved
+      ? POSITION_ZONES[dragState.liveRole] || null
+      : null;
+
+  // Check if releasing now will swap with an existing occupant of liveRole
+  const swapTargetSlotId =
+    dragState && dragState.hasMoved
+      ? slots.find(
+          (s) => s.id !== dragState.slotId && s.position === dragState.liveRole,
+        )?.id || null
+      : null;
+
+  return (
+    <div
+      ref={pitchRef}
+      style={{ height: "640px", touchAction: "none" }}
+      className="pitch-canvas relative w-full max-w-[580px] mx-auto rounded-lg overflow-hidden border border-slate-700 shadow-sm select-none"
+    >
+      {/* Stadium Turf */}
+      <div className="absolute inset-0 bg-[#3d7024]" />
       <div
-        className="absolute inset-0 opacity-30"
+        className="absolute inset-0 opacity-30 pointer-events-none"
         style={{
-          backgroundImage: `repeating-linear-gradient(
-          0deg,
-          transparent,
-          transparent 20px,
-          rgba(0,0,0,0.1) 20px,
-          rgba(0,0,0,0.1) 40px
-        )`,
+          backgroundImage:
+            "repeating-linear-gradient(90deg, transparent, transparent 48px, rgba(0,0,0,0.16) 48px, rgba(0,0,0,0.16) 96px)",
         }}
       />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/20 pointer-events-none" />
 
-      {/* Pitch border */}
-      <div className="absolute inset-3 border-2 border-white/40 rounded-lg" />
+      {/* Field Markings */}
+      <div className="absolute inset-3 border-2 border-white/30 rounded-sm pointer-events-none" />
+      <div className="absolute top-1/2 left-3 right-3 h-0.5 bg-white/30 pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-28 border-2 border-white/30 rounded-full pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-white/40 rounded-full pointer-events-none" />
 
-      {/* Center line */}
-      <div className="absolute top-1/2 left-3 right-3 h-0.5 bg-white/40" />
+      {/* Penalty Boxes */}
+      <div className="absolute top-3 left-1/2 -translate-x-1/2 w-52 h-24 border-2 border-white/30 border-t-0 pointer-events-none" />
+      <div className="absolute top-3 left-1/2 -translate-x-1/2 w-24 h-10 border-2 border-white/30 border-t-0 pointer-events-none" />
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-52 h-24 border-2 border-white/30 border-b-0 pointer-events-none" />
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-24 h-10 border-2 border-white/30 border-b-0 pointer-events-none" />
 
-      {/* Center circle */}
-      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-28 h-28 border-2 border-white/40 rounded-full" />
-      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-2 h-2 bg-white/40 rounded-full" />
-
-      {/* Top penalty area */}
-      <div className="absolute top-3 left-1/2 transform -translate-x-1/2 w-52 h-28 border-2 border-white/40 border-t-0 rounded-b-lg" />
-      <div className="absolute top-3 left-1/2 transform -translate-x-1/2 w-28 h-12 border-2 border-white/40 border-t-0 rounded-b-lg" />
-
-      {/* Bottom penalty area */}
-      <div className="absolute bottom-3 left-1/2 transform -translate-x-1/2 w-52 h-28 border-2 border-white/40 border-b-0 rounded-t-lg" />
-      <div className="absolute bottom-3 left-1/2 transform -translate-x-1/2 w-28 h-12 border-2 border-white/40 border-b-0 rounded-t-lg" />
-
-      {/* Penalty spots */}
-      <div className="absolute top-[18%] left-1/2 transform -translate-x-1/2 w-2 h-2 bg-white/40 rounded-full" />
-      <div className="absolute bottom-[18%] left-1/2 transform -translate-x-1/2 w-2 h-2 bg-white/40 rounded-full" />
-
-      {/* Corner arcs */}
-      <div className="absolute top-3 left-3 w-6 h-6 border-2 border-white/40 border-t-0 border-l-0 rounded-br-full" />
-      <div className="absolute top-3 right-3 w-6 h-6 border-2 border-white/40 border-t-0 border-r-0 rounded-bl-full" />
-      <div className="absolute bottom-3 left-3 w-6 h-6 border-2 border-white/40 border-b-0 border-l-0 rounded-tr-full" />
-      <div className="absolute bottom-3 right-3 w-6 h-6 border-2 border-white/40 border-b-0 border-r-0 rounded-tl-full" />
+      {/* Exact Role Zone Highlight Rectangle (FIFAaddict style) */}
+      {activeZone && dragState && (
+        <div
+          className="absolute rounded-md bg-emerald-400/20 border border-emerald-300/70 transition-all duration-100 pointer-events-none flex items-start justify-end p-1.5 z-0"
+          style={{
+            left: `${activeZone.left}%`,
+            top: `${activeZone.top}%`,
+            width: `${activeZone.right - activeZone.left}%`,
+            height: `${activeZone.bottom - activeZone.top}%`,
+          }}
+        >
+          <span className="px-1.5 py-0.5 rounded bg-slate-950/80 text-[10px] font-bold text-white leading-none">
+            {dragState.liveRole}
+          </span>
+        </div>
+      )}
 
       {/* Slots */}
-      {slots.map((slot, index) => {
-        // Check if this slot is a valid drop zone for the dragged player
-        const isValidDropZone = draggedPosition
-          ? getPositionCategory(draggedPosition) ===
-              getPositionCategory(slot.position) ||
-            getPositionCategory(draggedPosition) === "ANY"
-          : false;
+      {slots.map((slot) => {
+        const isDraggingThis =
+          dragState?.slotId === slot.id && dragState.hasMoved;
+        const isSwapTarget = swapTargetSlotId === slot.id;
+        const isSelected = selectedSlotId === slot.id;
+        const isGK = slot.position === "GK";
+
+        const x = isDraggingThis ? dragState.currentX : slot.x;
+        const y = isDraggingThis ? dragState.currentY : slot.y;
+        const displayRole = isDraggingThis ? dragState.liveRole : slot.position;
+
+        const hasPlayer = !!slot.player;
+        const displayName =
+          slot.player?.name
+            ?.replace(/\s*\(\d+\)$/, "")
+            .split(" ")
+            .slice(-1)[0] || "";
+        const showImage =
+          slot.player?.image && !slot.player.image.includes("default.jpg");
 
         return (
-          <PitchSlot
-            key={index}
-            slot={slot}
-            isSelected={selectedSlotId === slot.id}
-            onClick={() => onSlotClick(slot.id)}
-            isValidDropZone={isValidDropZone}
-          />
+          <div
+            key={slot.id}
+            onPointerDown={(e) => handleSlotPointerDown(e, slot)}
+            style={{
+              left: `${x}%`,
+              top: `${y}%`,
+              transform: "translate(-50%, -50%)",
+            }}
+            className={clsx(
+              "absolute select-none group",
+              isDraggingThis
+                ? "z-50 transition-none cursor-grabbing scale-105"
+                : "z-10 hover:z-30 transition-[left,top] duration-250 ease-out",
+              isGK ? "cursor-pointer" : !isDraggingThis && "cursor-grab",
+            )}
+          >
+            {hasPlayer ? (
+              showCardView ? (
+                <div
+                  className={clsx(
+                    "relative w-[78px] sm:w-[86px] rounded-lg bg-slate-900 border px-1.5 py-2 flex flex-col items-center shadow-md transition-colors",
+                    isSwapTarget
+                      ? "border-amber-400 ring-2 ring-amber-400/80"
+                      : isSelected || isDraggingThis
+                        ? "border-emerald-400 ring-2 ring-emerald-400/70"
+                        : "border-slate-700 hover:border-emerald-400/80",
+                  )}
+                >
+                  {onRemovePlayer && !isDraggingThis && (
+                    <button
+                      type="button"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemovePlayer(slot.id);
+                      }}
+                      aria-label={`ลบ ${displayName}`}
+                      className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-slate-950 border border-slate-700 text-white hover:bg-rose-600 hover:border-rose-600 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
+                    >
+                      <XMarkIcon className="w-3 h-3" />
+                    </button>
+                  )}
+
+                  <span
+                    className={clsx(
+                      "px-1.5 py-0.5 rounded text-[10px] font-bold leading-none mb-1.5",
+                      getPositionAccent(displayRole),
+                    )}
+                  >
+                    {displayRole}
+                  </span>
+
+                  <div className="w-10 h-10 rounded-full overflow-hidden border border-slate-600 bg-slate-800 mb-1 shrink-0">
+                    {showImage ? (
+                      <img
+                        src={slot.player!.image || undefined}
+                        alt={displayName}
+                        draggable={false}
+                        className="w-full h-full object-cover pointer-events-none"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-emerald-600 flex items-center justify-center text-white font-bold text-xs pointer-events-none">
+                        {displayName.charAt(0)}
+                      </div>
+                    )}
+                  </div>
+
+                  <span className="text-[11px] font-semibold text-white truncate max-w-full leading-tight pointer-events-none">
+                    {displayName}
+                  </span>
+                </div>
+              ) : (
+                /* Floating portrait + name directly on the turf (no numbers, no heavy box) */
+                <div
+                  className={clsx(
+                    "relative flex flex-col items-center px-1 py-0.5 rounded-lg transition-transform duration-150",
+                    isSwapTarget
+                      ? "ring-2 ring-amber-400"
+                      : isSelected || isDraggingThis
+                        ? "ring-2 ring-emerald-400"
+                        : "",
+                  )}
+                >
+                  {onRemovePlayer && !isDraggingThis && (
+                    <button
+                      type="button"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemovePlayer(slot.id);
+                      }}
+                      aria-label={`ลบ ${displayName}`}
+                      className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-slate-950/90 border border-white/25 text-white hover:bg-rose-600 hover:border-rose-600 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer z-10"
+                    >
+                      <XMarkIcon className="w-3 h-3" />
+                    </button>
+                  )}
+
+                  <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full overflow-hidden ring-1 ring-white/40 bg-slate-800 drop-shadow-[0_4px_8px_rgba(0,0,0,0.45)]">
+                    {showImage ? (
+                      <img
+                        src={slot.player!.image || undefined}
+                        alt={displayName}
+                        draggable={false}
+                        className="w-full h-full object-cover pointer-events-none"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-emerald-600 flex items-center justify-center text-white font-bold text-base pointer-events-none">
+                        {displayName.charAt(0)}
+                      </div>
+                    )}
+                  </div>
+
+                  <span className="mt-1 text-[12px] font-bold text-white whitespace-nowrap max-w-[108px] truncate pointer-events-none [text-shadow:0_1px_4px_rgba(0,0,0,0.9)]">
+                    {displayName}
+                  </span>
+                </div>
+              )
+            ) : (
+              <div
+                className={clsx(
+                  "w-[64px] sm:w-[70px] h-[72px] sm:h-[78px] rounded-lg flex flex-col items-center justify-between py-2 px-1.5 transition-colors shadow-md bg-slate-900",
+                  isSwapTarget
+                    ? "ring-2 ring-amber-400 border border-amber-400"
+                    : isSelected || isDraggingThis
+                      ? "ring-2 ring-emerald-400 border border-emerald-400"
+                      : "border border-slate-700 hover:border-emerald-400",
+                )}
+              >
+                <span className="px-1.5 py-0.5 rounded bg-slate-950 text-[10px] font-bold text-white tracking-wide leading-none">
+                  {displayRole}
+                </span>
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSlotClick(slot.id);
+                  }}
+                  aria-label={`เพิ่มนักเตะตำแหน่ง ${displayRole}`}
+                  className="w-7 h-7 rounded-full bg-slate-950 border border-slate-700 flex items-center justify-center text-white hover:border-emerald-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                >
+                  <PlusIcon className="w-4 h-4 stroke-[2.5]" />
+                </button>
+              </div>
+            )}
+          </div>
         );
       })}
     </div>

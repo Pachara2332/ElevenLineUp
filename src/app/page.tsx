@@ -9,13 +9,13 @@ export default function Home() {
   const { t, language } = useLanguage();
 
   return (
-    <main className="relative min-h-screen w-full overflow-hidden bg-slate-950 flex flex-col items-center justify-center text-center">
-      {/* Subtle Stadium Backdrop */}
+    <main className="landing-hero relative min-h-screen w-full overflow-hidden bg-black flex flex-col items-center justify-center text-center">
+      {/* Stadium Background */}
       <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-35"
+        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-60"
         style={{ backgroundImage: 'url("/images/stadium-hero.png")' }}
       />
-      <div className="absolute inset-0 z-10 bg-gradient-to-b from-slate-950/75 via-slate-950/60 to-slate-950" />
+      <div className="absolute inset-0 z-10 bg-gradient-to-b from-black/60 via-black/25 to-black/90" />
 
       <LandingNavbar />
 
@@ -25,7 +25,7 @@ export default function Home() {
         <div className="mb-8 sm:mb-10 max-w-xl px-2">
           <p
             key={`subtitle-${language}`}
-            className="text-sm sm:text-base md:text-lg text-slate-300 font-normal leading-relaxed"
+            className="landing-subtitle text-sm sm:text-base md:text-lg font-normal leading-relaxed transition-opacity duration-200"
           >
             {t.landing.subtitle}
           </p>
@@ -41,7 +41,7 @@ export default function Home() {
 
           <Link
             href="/register"
-            className="btn-glass w-full sm:w-auto min-w-[180px]"
+            className="landing-secondary-btn w-full sm:w-auto min-w-[180px]"
           >
             {t.landing.create_account}
           </Link>

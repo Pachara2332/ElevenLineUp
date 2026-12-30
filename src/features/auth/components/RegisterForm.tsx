@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { EyeIcon, EyeSlashIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
+import { EyeIcon, EyeSlashIcon, ArrowPathIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 
 export default function RegisterForm() {
   const [name, setName] = useState("");
@@ -97,9 +97,9 @@ export default function RegisterForm() {
         </div>
 
         {error && (
-          <div className="p-3 rounded-md bg-red-500/10 border border-red-500/20 flex items-center gap-3">
-            <span className="text-red-400 text-sm flex-shrink-0">⚠</span>
-            <span className="text-red-300 text-sm">
+          <div className="p-3 rounded-md bg-rose-500/10 border border-rose-500/25 flex items-center gap-2.5">
+            <ExclamationTriangleIcon className="w-4 h-4 text-rose-400 shrink-0" />
+            <span className="text-rose-300 text-xs font-medium">
               {error instanceof Error ? error.message : "Registration failed"}
             </span>
           </div>

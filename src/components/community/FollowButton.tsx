@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { UserPlusIcon, UserMinusIcon } from '@heroicons/react/24/solid';
+import { UserPlusIcon, UserMinusIcon } from '@heroicons/react/24/outline';
 
 interface FollowButtonProps {
     targetUserId: string;
@@ -27,10 +27,8 @@ export default function FollowButton({ targetUserId, initialIsFollowing = false,
             if (res.ok) {
                 const newState = !isFollowing;
                 setIsFollowing(newState);
-                router.refresh(); // Refresh to update feed or counts
+                router.refresh();
                 if (onToggle) onToggle(newState);
-            } else {
-                console.error('Failed to toggle follow');
             }
         } catch (error) {
             console.error('Error following user:', error);
@@ -41,23 +39,25 @@ export default function FollowButton({ targetUserId, initialIsFollowing = false,
 
     return (
         <button
+            type="button"
             onClick={handleFollow}
             disabled={isLoading}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-all duration-200 cursor-pointer ${isFollowing
-                    ? 'bg-white/10 text-emerald-300 border border-emerald-500/30 hover:bg-white/15'
-                    : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 shadow-md shadow-emerald-500/20 active:scale-95'
-                }`}
+            className={`inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-md text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                isFollowing
+                    ? 'bg-slate-800 text-emerald-400 border border-emerald-500/30 hover:bg-slate-700'
+                    : 'bg-emerald-600 text-white hover:bg-emerald-500'
+            }`}
         >
             {isLoading ? (
-                <span className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
             ) : isFollowing ? (
                 <>
-                    <UserMinusIcon className="w-5 h-5" />
+                    <UserMinusIcon className="w-3.5 h-3.5 shrink-0" />
                     <span>Following</span>
                 </>
             ) : (
                 <>
-                    <UserPlusIcon className="w-5 h-5" />
+                    <UserPlusIcon className="w-3.5 h-3.5 shrink-0" />
                     <span>Follow</span>
                 </>
             )}

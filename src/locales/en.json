@@ -50,8 +50,11 @@
         "welcome": "Welcome back",
         "menu": {
             "dashboard": "Dashboard",
+            "lineups": "Lineups",
+            "fixtures": "Fixtures",
             "community": "Community",
-            "minigames": "Mini Games",
+            "minigames": "Minigames",
+            "admin": "Admin",
             "profile": "Profile"
         },
         "highlights": {
@@ -68,7 +71,7 @@
         "standings": {
             "title": "League Standings",
             "season": "Season 2025/26",
-            "view_full_table": "VIEW FULL TABLE",
+            "view_full_table": "View Full Table",
             "columns": {
                 "position": "Pos",
                 "club": "Club",
@@ -82,10 +85,10 @@
             "empty": "No standings available for this league."
         },
         "fixtures": {
-            "upcoming": "Upcoming Match",
-            "subtitle": "DON'T MISS THE ACTION",
-            "view_match": "VIEW MATCH",
-            "scheduled": "scheduled",
+            "upcoming": "Upcoming Matches",
+            "subtitle": "Schedule & match predictions",
+            "view_match": "View Match",
+            "scheduled": "Scheduled",
             "no_matches": "No matches scheduled"
         },
         "stats": {
@@ -148,7 +151,7 @@
             "fixtures": "Fixtures",
             "users": "Manage Users",
             "posts": "Moderate Posts",
-            "back": "← Back to App"
+            "back": "Back to App"
         },
         "dashboard": {
             "title": "Admin Dashboard",

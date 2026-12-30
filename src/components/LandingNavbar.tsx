@@ -3,15 +3,13 @@
 import Link from 'next/link';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
-import ThemeSwitcher from '@/components/ThemeSwitcher';
 
 export default function LandingNavbar() {
     const { user } = useAuth();
 
     if (!user) {
         return (
-            <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 flex items-center gap-2">
-                <ThemeSwitcher />
+            <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-50">
                 <LanguageSwitcher />
             </div>
         );
@@ -20,7 +18,6 @@ export default function LandingNavbar() {
     return (
         <nav className="fixed top-0 left-0 right-0 z-50 px-6 py-4 flex items-center justify-end max-w-7xl mx-auto w-full">
             <div className="flex items-center gap-3">
-                <ThemeSwitcher />
                 <LanguageSwitcher />
                 <Link
                     href="/dashboard"

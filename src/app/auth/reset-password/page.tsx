@@ -3,10 +3,9 @@
 import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronLeftIcon } from '@heroicons/react/24/solid';
+import { ChevronLeftIcon, ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useLanguage } from '@/contexts/LanguageContext';
 import AuthNavbar from '@/components/AuthNavbar';
-import { ArrowPathIcon } from "@heroicons/react/24/outline";
 
 function ResetPasswordForm() {
     const { t } = useLanguage();
@@ -62,8 +61,8 @@ function ResetPasswordForm() {
     if (!token) {
         return (
             <div className="glass-panel-dark p-8 rounded-lg text-center max-w-sm w-full animate-in fade-in duration-500">
-                <div className="w-12 h-12 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <span className="text-2xl">⚠️</span>
+                <div className="w-12 h-12 bg-rose-500/10 border border-rose-500/25 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <ExclamationTriangleIcon className="w-6 h-6 text-rose-400" />
                 </div>
                 <h1 className="text-xl font-bold text-white mb-2 tracking-tight">Invalid Token</h1>
                 <p className="text-white/40 text-sm mb-6">
@@ -92,16 +91,16 @@ function ResetPasswordForm() {
             </div>
 
             {message && (
-                <div className="mb-5 p-3 rounded-md bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-3">
-                    <span className="text-emerald-400 text-sm flex-shrink-0">✓</span>
-                    <span className="text-emerald-300 text-sm">{message}</span>
+                <div className="mb-5 p-3 rounded-md bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-2.5">
+                    <CheckCircleIcon className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span className="text-emerald-300 text-xs font-medium">{message}</span>
                 </div>
             )}
 
             {error && (
-                <div className="mb-5 p-3 rounded-md bg-red-500/10 border border-red-500/20 flex items-center gap-3">
-                    <span className="text-red-400 text-sm flex-shrink-0">⚠</span>
-                    <span className="text-red-300 text-sm">{error}</span>
+                <div className="mb-5 p-3 rounded-md bg-rose-500/10 border border-rose-500/25 flex items-center gap-2.5">
+                    <ExclamationTriangleIcon className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span className="text-rose-300 text-xs font-medium">{error}</span>
                 </div>
             )}
 

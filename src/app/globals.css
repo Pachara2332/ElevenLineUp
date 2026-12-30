@@ -28,6 +28,11 @@ span.font-brand {
   font-weight: 800 !important;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   font-family: var(--font-sans);
   min-height: 100vh;
@@ -47,12 +52,34 @@ input[type="number"] {
   appearance: textfield;
 }
 
-/* Auth Pages Background */
+/* Auth Pages Background — match Landing Hero stadium brightness & contrast */
 .auth-page-bg {
-  @apply bg-slate-950 relative;
-  background-image: linear-gradient(to bottom, rgba(2, 6, 23, 0.85) 0%, rgba(2, 6, 23, 0.96) 100%), url("/images/stadium-hero.png");
+  @apply bg-black relative;
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.30) 50%, rgba(0, 0, 0, 0.85) 100%), url("/images/stadium-hero.png");
   background-size: cover;
   background-position: center;
+}
+
+.auth-page-bg .glass-panel-dark {
+  background-color: rgba(15, 23, 42, 0.82);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.auth-page-bg .text-white\/40 {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.auth-back-btn {
+  background-color: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.auth-back-btn:hover {
+  background-color: rgba(15, 23, 42, 0.82);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
 }
 
 .input-dark {
@@ -157,35 +184,46 @@ input[type="number"] {
    Day Mode (Light Theme) — Clean-Craft Neutral Slate + Muted Emerald Swap
    ========================================================================== */
 html[data-theme="light"] {
-  --background: #f8fafc;
+  --background: #f1f5f9;
   --foreground: #0f172a;
-  --primary: #059669;
+  --primary: #10b981;
   --primary-foreground: #ffffff;
   --card: #ffffff;
   --card-foreground: #0f172a;
   --input: #ffffff;
-  --ring: #059669;
+  --ring: #10b981;
 }
 
 html[data-theme="light"] body {
-  background-color: #f8fafc;
+  background-color: #f1f5f9;
   color: #0f172a;
 }
 
 html[data-theme="light"] .bg-slate-950 {
-  background-color: #f8fafc;
+  background-color: #f1f5f9;
 }
 
 html[data-theme="light"] .bg-slate-950\/70,
 html[data-theme="light"] .bg-slate-950\/60,
 html[data-theme="light"] .bg-slate-950\/50,
-html[data-theme="light"] .bg-slate-950\/40 {
+html[data-theme="light"] .bg-slate-950\/40,
+html[data-theme="light"] .bg-white\/5,
+html[data-theme="light"] .bg-white\/\[0\.02\],
+html[data-theme="light"] .bg-white\/\[0\.03\],
+html[data-theme="light"] .bg-white\/\[0\.04\] {
   background-color: #f1f5f9;
+}
+
+/* Keep modal/drawer backdrops translucent dark in Day Mode */
+html[data-theme="light"] .fixed.inset-0[class*="bg-slate-950"],
+html[data-theme="light"] .fixed.inset-0[class*="bg-black"] {
+  background-color: rgba(15, 23, 42, 0.45);
 }
 
 html[data-theme="light"] .bg-slate-900,
 html[data-theme="light"] .bg-slate-900\/80,
 html[data-theme="light"] .bg-slate-900\/90,
+html[data-theme="light"] .bg-slate-900\/95,
 html[data-theme="light"] .glass-panel,
 html[data-theme="light"] .glass-panel-dark {
   background-color: #ffffff;
@@ -193,18 +231,22 @@ html[data-theme="light"] .glass-panel-dark {
 
 html[data-theme="light"] .bg-slate-800,
 html[data-theme="light"] .bg-slate-800\/60,
-html[data-theme="light"] .bg-slate-800\/40 {
+html[data-theme="light"] .bg-slate-800\/40,
+html[data-theme="light"] .bg-white\/10,
+html[data-theme="light"] .bg-black\/40 {
   background-color: #e2e8f0;
 }
 
-html[data-theme="light"] .hover\:bg-slate-900:hover {
+html[data-theme="light"] .hover\:bg-slate-900:hover,
+html[data-theme="light"] .hover\:bg-white\/5:hover {
   background-color: #f1f5f9;
 }
 
 html[data-theme="light"] .hover\:bg-slate-800:hover,
 html[data-theme="light"] .hover\:bg-slate-800\/60:hover,
 html[data-theme="light"] .hover\:bg-slate-800\/50:hover,
-html[data-theme="light"] .hover\:bg-slate-800\/40:hover {
+html[data-theme="light"] .hover\:bg-slate-800\/40:hover,
+html[data-theme="light"] .hover\:bg-white\/10:hover {
   background-color: #e2e8f0;
 }
 
@@ -213,25 +255,34 @@ html[data-theme="light"] .hover\:bg-slate-700:hover {
 }
 
 html[data-theme="light"] .border-slate-800,
+html[data-theme="light"] .border-slate-800\/70,
+html[data-theme="light"] .hover\:border-slate-800:hover,
 html[data-theme="light"] .border-white\/10,
+html[data-theme="light"] .border-white\/8,
 html[data-theme="light"] .border-white\/5 {
   border-color: #e2e8f0;
 }
 
 html[data-theme="light"] .border-slate-700,
+html[data-theme="light"] .border-white\/15,
+html[data-theme="light"] .border-white\/20,
 html[data-theme="light"] .hover\:border-slate-700:hover,
 html[data-theme="light"] .hover\:border-slate-600:hover {
   border-color: #cbd5e1;
 }
 
 html[data-theme="light"] .divide-slate-800 > :not(:last-child),
-html[data-theme="light"] .divide-slate-800\/80 > :not(:last-child) {
+html[data-theme="light"] .divide-slate-800\/80 > :not(:last-child),
+html[data-theme="light"] .divide-white\/5 > :not(:last-child),
+html[data-theme="light"] .divide-white\/10 > :not(:last-child) {
   border-color: #e2e8f0;
 }
 
-/* Text inversion (preserve white text inside filled accent/destructive buttons & badges) */
-html[data-theme="light"] .text-white:not(.bg-emerald-600):not(.bg-emerald-500):not(.bg-rose-600):not(.btn-primary-green),
-html[data-theme="light"] .text-slate-100 {
+/* Text inversion (preserve white text inside filled accent/destructive buttons, badges, and landing hero) */
+html[data-theme="light"] :where(.text-white:not(.bg-emerald-600):not(.bg-emerald-500):not(.bg-rose-600):not(.btn-primary-green)),
+html[data-theme="light"] :where(.text-slate-100),
+html[data-theme="light"] :where(.text-white\/90),
+html[data-theme="light"] :where(.text-white\/80) {
   color: #0f172a;
 }
 
@@ -240,17 +291,23 @@ html[data-theme="light"] .bg-emerald-600 .text-white,
 html[data-theme="light"] .bg-emerald-500,
 html[data-theme="light"] .bg-rose-600,
 html[data-theme="light"] .btn-primary-green,
-html[data-theme="light"] .hover\:bg-rose-600:hover {
+html[data-theme="light"] .hover\:bg-rose-600:hover,
+html[data-theme="light"] [aria-pressed="true"].text-white {
   color: #ffffff;
 }
 
 html[data-theme="light"] .text-slate-200,
-html[data-theme="light"] .text-slate-300 {
+html[data-theme="light"] .text-slate-300,
+html[data-theme="light"] .text-white\/70,
+html[data-theme="light"] .text-white\/60 {
   color: #334155;
 }
 
 html[data-theme="light"] .text-slate-400,
-html[data-theme="light"] .text-slate-500 {
+html[data-theme="light"] .text-slate-500,
+html[data-theme="light"] .text-white\/50,
+html[data-theme="light"] .text-white\/40,
+html[data-theme="light"] .text-white\/30 {
   color: #64748b;
 }
 
@@ -290,7 +347,106 @@ html[data-theme="light"] .btn-glass:hover {
 }
 
 html[data-theme="light"] .auth-page-bg {
-  background-color: #f1f5f9;
-  background-image: linear-gradient(to bottom, rgba(248, 250, 252, 0.92), rgba(241, 245, 249, 0.96)), url("/images/stadium-hero.png");
+  background-color: #000000;
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.30) 50%, rgba(0, 0, 0, 0.85) 100%), url("/images/stadium-hero.png");
 }
+
+html[data-theme="light"] .auth-page-bg .glass-panel-dark {
+  background-color: rgba(15, 23, 42, 0.82);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="light"] .auth-page-bg .text-white,
+html[data-theme="light"] .auth-page-bg .label-dark {
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .auth-page-bg .text-white\/40 {
+  color: rgba(255, 255, 255, 0.65) !important;
+}
+
+html[data-theme="light"] .auth-page-bg .input-dark {
+  background-color: rgba(2, 6, 23, 0.75);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+/* Language Switcher Pill Toggle */
+.lang-toggle-label {
+  color: #cbd5e1;
+}
+
+html[data-theme="light"] .lang-toggle-track {
+  background-color: #cbd5e1;
+  border-color: #cbd5e1;
+}
+
+html[data-theme="light"] .lang-toggle-label {
+  color: #64748b;
+}
+
+html[data-theme="light"] .lang-toggle-thumb {
+  background-color: #ffffff;
+}
+
+/* Landing Hero — keep cinematic stadium contrast crisp in both Day & Night modes */
+.landing-hero {
+  background-color: #000000;
+}
+
+.landing-hero .landing-subtitle {
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+}
+
+.landing-hero .landing-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.625rem 1.5rem;
+  border-radius: 6px;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.landing-hero .landing-secondary-btn:hover {
+  background-color: rgba(0, 0, 0, 0.65);
+  border-color: rgba(255, 255, 255, 0.48);
+}
+
+html[data-theme="light"] .landing-hero .text-white,
+html[data-theme="light"] .landing-hero .title-white {
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .landing-hero .text-emerald-400,
+html[data-theme="light"] .landing-hero .title-green {
+  color: #10b981 !important;
+}
+
+/* Pitch Canvas — keep turf slot labels, names, and '+' icons crisp white in Day Mode */
+html[data-theme="light"] .pitch-canvas .text-white {
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .pitch-canvas .text-slate-300 {
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="light"] .pitch-canvas .bg-slate-900,
+html[data-theme="light"] .pitch-canvas .bg-slate-900\/95,
+html[data-theme="light"] .pitch-canvas .bg-slate-950,
+html[data-theme="light"] .pitch-canvas .bg-slate-950\/90 {
+  background-color: #0f172a !important;
+}
+
+html[data-theme="light"] .pitch-canvas .border-slate-700,
+html[data-theme="light"] .pitch-canvas .border-slate-700\/80 {
+  border-color: rgba(148, 163, 184, 0.35) !important;
+}
+
 

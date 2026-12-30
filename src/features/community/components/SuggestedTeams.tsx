@@ -46,10 +46,10 @@ export default function SuggestedTeams() {
 
     if (!user || loading || !teams || teams.length === 0) return null;
 
-    const validTeams = teams.filter(t => 
-        t.name && 
-        t.name !== 'Unknown Team' && 
-        t.logo && 
+    const validTeams = teams.filter(t =>
+        t.name &&
+        t.name !== 'Unknown Team' &&
+        t.logo &&
         !t.logo.includes('undefined') &&
         !t.logo.includes('null')
     );
@@ -57,23 +57,24 @@ export default function SuggestedTeams() {
     if (validTeams.length === 0) return null;
 
     return (
-        <div className="glass-panel-dark rounded-xl p-6 shadow-sm border border-white/10">
-            <h3 className="text-sm font-black font-brand text-white mb-4 uppercase tracking-wider flex items-center gap-2">
-                <span>🛡️</span> Suggested Clubs
+        <section className="bg-slate-900 rounded-lg p-5 shadow-sm border border-slate-800">
+            <h3 className="text-sm font-bold text-white mb-3.5">
+                Suggested Clubs
             </h3>
-            <div className="divide-y divide-white/5">
+            <div className="divide-y divide-slate-800">
                 {validTeams.map(team => (
-                    <div key={team.id} className="py-2.5 flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                            <img src={team.logo} alt={team.name} className="w-7 h-7 object-contain" />
-                            <p className="font-bold text-white text-xs truncate max-w-[130px]">{team.name}</p>
+                    <div key={team.id} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <img src={team.logo} alt={team.name} className="w-6 h-6 object-contain shrink-0" />
+                            <p className="font-medium text-white text-xs truncate">{team.name}</p>
                         </div>
                         <button
+                            type="button"
                             onClick={() => toggleFollow(team.id, team.isFollowing)}
-                            className={`px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
                                 team.isFollowing
-                                    ? 'bg-white/10 text-emerald-300 border border-emerald-500/30 hover:bg-white/15'
-                                    : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                                    ? 'bg-slate-800 text-emerald-400 border border-emerald-500/30 hover:bg-slate-700'
+                                    : 'bg-emerald-600 text-white hover:bg-emerald-500'
                             }`}
                         >
                             {team.isFollowing ? 'Following' : 'Follow'}
@@ -81,6 +82,6 @@ export default function SuggestedTeams() {
                     </div>
                 ))}
             </div>
-        </div>
+        </section>
     );
 }

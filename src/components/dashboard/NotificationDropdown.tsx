@@ -135,12 +135,12 @@ export default function NotificationDropdown() {
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="relative w-9 h-9 rounded-md text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="relative w-9 h-9 rounded-full text-slate-400 hover:text-white hover:bg-slate-800/60 active:scale-95 inline-flex items-center justify-center transition-[color,background-color,transform] duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
             >
                 <BellIcon className="w-5 h-5" />
                 {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 inline-flex items-center justify-center shrink-0 rounded-full bg-emerald-600 text-[10px] font-bold text-white">
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 inline-flex items-center justify-center shrink-0 rounded-full bg-emerald-600 text-[10px] font-bold text-white leading-none">
                         {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                 )}

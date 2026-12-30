@@ -156,7 +156,7 @@ export default function TeamSelection() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-x-5 gap-y-7 mb-10">
           {teams.map((team) => {
             const isSelected = selectedTeamId === team.teamId;
             return (
@@ -168,14 +168,14 @@ export default function TeamSelection() {
                   setSelectedTeamId(team.teamId);
                   router.push(`/lineups/${team.teamId}`);
                 }}
-                className={clsx(
-                  "p-5 rounded-lg border transition-colors flex flex-col items-center justify-center gap-3 aspect-square cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
-                  isSelected
-                    ? "border-emerald-500 bg-emerald-500/10"
-                    : "border-slate-800 bg-slate-950/60 hover:border-slate-700 hover:bg-slate-800/50",
-                )}
+                className="group py-2 flex flex-col items-center justify-start gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-md"
               >
-                <div className="w-16 h-16 flex items-center justify-center">
+                <div
+                  className={clsx(
+                    "w-20 h-20 flex items-center justify-center transition-transform duration-150",
+                    isSelected ? "scale-105" : "group-hover:scale-105",
+                  )}
+                >
                   <img
                     src={team.logo}
                     alt={team.name}
@@ -184,17 +184,14 @@ export default function TeamSelection() {
                 </div>
                 <span
                   className={clsx(
-                    "font-semibold text-sm text-center line-clamp-1",
-                    isSelected ? "text-emerald-400" : "text-slate-200",
+                    "font-semibold text-sm text-center leading-snug line-clamp-2 transition-colors pb-0.5",
+                    isSelected
+                      ? "text-emerald-400 border-b-2 border-emerald-500"
+                      : "text-slate-200 group-hover:text-emerald-400",
                   )}
                 >
                   {team.name}
                 </span>
-                {isSelected && (
-                  <span className="text-xs font-medium text-emerald-400">
-                    Selected
-                  </span>
-                )}
               </button>
             );
           })}

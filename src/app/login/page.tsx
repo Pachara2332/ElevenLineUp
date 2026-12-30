@@ -7,7 +7,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import AuthNavbar from "@/components/AuthNavbar";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useQueryClient } from "@tanstack/react-query";
-import { EyeIcon, EyeSlashIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
+import { EyeIcon, EyeSlashIcon, ArrowPathIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 
 export default function LoginForm() {
   const { t } = useLanguage();
@@ -26,8 +26,6 @@ export default function LoginForm() {
     setLoading(true);
 
     try {
-      console.log("🔐 Attempting login for:", email);
-
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: {
@@ -38,30 +36,18 @@ export default function LoginForm() {
       });
 
       const data = await res.json();
-      console.log("📩 Login response:", res.status, data);
 
       if (!res.ok) {
-        console.error("❌ Login failed:", data);
         setError(data.error || "Invalid email or password");
         setLoading(false);
         return;
       }
 
-      // Login สำเร็จ
-      console.log("✅ Login successful!");
-      console.log("👤 User:", data.data?.user);
-
-      // สำคัญมาก: ต้องบอก react-query ว่าข้อมูล user เปลี่ยนแล้ว
-      // เพื่อป้องกันอาการ cache ค้าง (Unauthorized) ตอนเปลี่ยนหน้า
       await queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
 
-      console.log("🔄 Redirecting to dashboard...");
-
-      // Redirect ทันทีหลังจาก invalidate
       router.push("/dashboard");
       router.refresh();
-    } catch (err) {
-      console.error("Login error:", err);
+    } catch {
       setError("An error occurred. Please try again.");
       setLoading(false);
     }
@@ -84,9 +70,9 @@ export default function LoginForm() {
           </div>
 
           {error && (
-            <div className="mb-5 p-3 rounded-md bg-red-500/10 border border-red-500/20 flex items-center gap-3">
-              <span className="text-red-400 text-sm flex-shrink-0">⚠</span>
-              <span className="text-red-300 text-sm">
+            <div className="mb-5 p-3 rounded-md bg-rose-500/10 border border-rose-500/25 flex items-center gap-2.5">
+              <ExclamationTriangleIcon className="w-4 h-4 text-rose-400 shrink-0" />
+              <span className="text-rose-300 text-xs font-medium">
                 {error}
               </span>
             </div>
